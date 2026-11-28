@@ -290,7 +290,8 @@ These ADRs explain the main security, privacy, and user-data rules:
 
 ### `CaptureArtifactMO.swift`
 
-- The Core Data managed-object class names and their deprecated typealiases (also in `CaptureSessionMO.swift` and `CaptureArtifactSegmentMO.swift`) are frozen: persisted stores reference them, so never rename or remove them without a model migration.
+- The Core Data managed-object class names (`@objc` names, also in `CaptureSessionMO.swift` and `CaptureArtifactSegmentMO.swift`) and their entity names are frozen: persisted stores reference them, so never rename or remove them without a model migration.
+- The Swift typealiases that once exposed the previous class names (`TranscriptionMO`, `MeetingMO`, `TranscriptionSegmentMO`) were compile-time only and stay removed; the persisted `@objc` and entity names above carry the compatibility.
 
 ### `LegacyMigration.swift`
 
