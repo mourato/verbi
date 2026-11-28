@@ -3,8 +3,6 @@ import VerbiCoreCommon
 import VerbiCoreData
 import VerbiCoreDomain
 
-// preview-check: ignore — performance pages are composed by the dashboard route previews.
-
 struct MetricsDashboardPerformanceWorkspace: View {
     @ObservedObject var viewModel: MetricsDashboardPerformanceViewModel
     let openRecording: (UUID) -> Void
@@ -479,4 +477,14 @@ struct MetricsDashboardPerformanceRecordingPage: View {
             errorMessage = "metrics.error.load".localized
         }
     }
+}
+
+#Preview("Performance page") {
+    MetricsDashboardPerformancePage()
+        .frame(width: 820, height: 780)
+}
+
+#Preview("Performance recording page") {
+    MetricsDashboardPerformanceRecordingPage(recordingID: UUID())
+        .frame(width: 720, height: 640)
 }

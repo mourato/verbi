@@ -1,8 +1,7 @@
 import SwiftUI
 import VerbiCoreCommon
 import VerbiCoreDomain
-
-// preview-check: ignore — composed by the performance dashboard route previews.
+import VerbiCoreInfrastructure
 
 struct PerformanceHistorySection: View {
     let stage: ModelPerformanceStage
@@ -111,4 +110,51 @@ private struct MetricsDashboardPerformanceHistoryRow: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
     }
+}
+
+#Preview("Performance history") {
+    let transcriptionID = UUID()
+    let attempts = [
+        ModelPerformanceAttempt(
+            transcriptionID: transcriptionID,
+            stage: .transcription,
+            attemptKind: .initial,
+            capturePurpose: .meeting,
+            modelIdentity: TranscriptionProvider.groq.modelPerformanceIdentity(modelID: "whisper-large-v3-turbo"),
+            status: .succeeded,
+            startedAt: Date().addingTimeInterval(-1800),
+            completedAt: Date().addingTimeInterval(-1795),
+            wallClockSeconds: 5.2,
+            audioSeconds: 300,
+            inputUTF8Bytes: 0,
+            inputCharacterCount: 0,
+            outputCharacterCount: 1250
+        ),
+        ModelPerformanceAttempt(
+            transcriptionID: UUID(),
+            stage: .transcription,
+            attemptKind: .retry,
+            capturePurpose: .dictation,
+            modelIdentity: TranscriptionProvider.local.modelPerformanceIdentity(
+                modelID: TranscriptionProvider.localModelID
+            ),
+            status: .failed,
+            startedAt: Date().addingTimeInterval(-3600),
+            completedAt: Date().addingTimeInterval(-3594),
+            wallClockSeconds: 6.4,
+            audioSeconds: 120,
+            inputUTF8Bytes: 0,
+            inputCharacterCount: 0,
+            outputCharacterCount: 0,
+            failureReason: "Model residency timed out"
+        )
+    ]
+
+    PerformanceHistorySection(
+        stage: .transcription,
+        attempts: attempts,
+        openRecording: { _ in }
+    )
+    .padding()
+    .frame(width: 760)
 }

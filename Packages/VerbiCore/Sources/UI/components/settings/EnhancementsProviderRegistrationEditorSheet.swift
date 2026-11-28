@@ -3,8 +3,6 @@ import SwiftUI
 import VerbiCoreCommon
 import VerbiCoreInfrastructure
 
-// preview-check: ignore — editor presentation requires the provider registration fixture.
-
 public enum EnhancementsProviderEditorMode {
     case create
     case edit
@@ -283,4 +281,28 @@ public struct EnhancementsProviderEditorSheet: View {
 
         return normalizedIconSystemName
     }
+}
+
+#Preview("Enhancements provider editor") {
+    @Previewable @State var displayName = "Local gateway"
+    @Previewable @State var baseURL = "https://gateway.local/v1"
+    @Previewable @State var iconSystemName: String? = "server.rack"
+    @Previewable @State var apiKey = ""
+
+    EnhancementsProviderEditorSheet(
+        mode: .edit,
+        provider: .custom,
+        displayName: $displayName,
+        baseURL: $baseURL,
+        iconSystemName: $iconSystemName,
+        apiKey: $apiKey,
+        hasSavedAPIKey: false,
+        connectionStatus: .unknown,
+        errorMessage: nil,
+        onSave: {},
+        onTestAndSave: {},
+        onDelete: {},
+        onRemoveKey: {},
+        onCancel: {}
+    )
 }
