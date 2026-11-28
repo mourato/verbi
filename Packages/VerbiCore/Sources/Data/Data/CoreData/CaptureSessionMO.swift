@@ -145,6 +145,3 @@ extension CaptureSessionMO {
         return updatedCount
     }
 }
-
-@available(*, deprecated, renamed: "CaptureSessionMO")
-public typealias MeetingMO = CaptureSessionMO

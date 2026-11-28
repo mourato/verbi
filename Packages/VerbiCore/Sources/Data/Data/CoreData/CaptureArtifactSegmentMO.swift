@@ -55,6 +55,3 @@ extension CaptureArtifactSegmentMO {
         return segmentMO
     }
 }
-
-@available(*, deprecated, renamed: "CaptureArtifactSegmentMO")
-public typealias TranscriptionSegmentMO = CaptureArtifactSegmentMO
