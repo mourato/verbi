@@ -1,9 +1,8 @@
 import SwiftUI
+import VerbiCoreAI
 import VerbiCoreCommon
 import VerbiCoreDomain
 import VerbiCoreInfrastructure
-
-// preview-check: ignore — picker controls are previewed through the owning model surface.
 
 public enum EnhancementsModelSelectionTarget: String, Identifiable {
     case meeting
@@ -187,4 +186,25 @@ public struct EnhancementsModelPicker: View {
 
         return selection.provider == option.provider && selection.selectedModel == option.modelID
     }
+}
+
+#Preview("Enhancements model picker") {
+    EnhancementsModelPicker(
+        title: "settings.enhancements.selector.meeting.title".localized,
+        subtitle: "settings.enhancements.selector.meeting.subtitle".localized,
+        selection: EnhancementsAISelection(provider: .openai, selectedModel: "gpt-4o"),
+        options: [
+            EnhancementsProviderModelOption(provider: .openai, modelID: "gpt-4o"),
+            EnhancementsProviderModelOption(provider: .openai, modelID: "gpt-4.1-mini"),
+            EnhancementsProviderModelOption(provider: .anthropic, modelID: "claude-3-5-sonnet")
+        ],
+        isLoadingOptions: false,
+        providerDisplayName: { selection in
+            LLMProvider(rawValue: selection.provider.rawValue)?.displayName ?? selection.provider.rawValue
+        },
+        onRefresh: {},
+        onSelect: { _ in }
+    )
+    .padding()
+    .frame(width: 460)
 }

@@ -1,5 +1,3 @@
-// preview-check: ignore — section components are previewed by DictionaryImportPreviewSheet.
-
 import SwiftUI
 import VerbiCoreCommon
 import VerbiCoreDomain
@@ -287,5 +285,47 @@ struct DictionaryImportInvalidSectionView: View {
                 }
             }
         }
+    }
+}
+
+#Preview("Dictionary import sections") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 14) {
+            DictionaryImportAcceptedSectionView(preview: .previewSections)
+            DictionaryImportConflictsSectionView(preview: .previewSections)
+            DictionaryImportDuplicatesSectionView(preview: .previewSections)
+            DictionaryImportInvalidSectionView(preview: .previewSections)
+        }
+        .padding(20)
+    }
+    .frame(width: 620, height: 760)
+}
+
+private extension DictionaryImportPreview {
+    static var previewSections: DictionaryImportPreview {
+        DictionaryImportPreview(
+            sourceApp: "Verbi",
+            exportDate: "2026-03-24T18:00:00Z",
+            baseTermsSnapshot: [],
+            baseRulesSnapshot: [],
+            termsSummary: .init(acceptedCount: 1, duplicateCount: 1, conflictingCount: 0, invalidCount: 1),
+            variantsSummary: .init(acceptedCount: 1, duplicateCount: 1, conflictingCount: 1, invalidCount: 1),
+            acceptedTerms: [VocabularyTerm(term: "Verbi", definition: "App")],
+            duplicateTerms: [.init(term: "Vozinha", reason: .alreadyInDictionary)],
+            invalidTerms: [.init(rawTerm: "", reason: "settings.dictionary.import.reason.empty_term".localized)],
+            acceptedVariants: [.init(origin: "verby", destination: "Verbi", isNewDestination: true)],
+            duplicateVariants: [.init(origin: "prisma", destination: "Verbi", reason: .duplicateInFile)],
+            conflictingVariants: [
+                .init(
+                    origin: "vox",
+                    candidateDestination: "Vox",
+                    existingDestination: "Você",
+                    source: .existingDictionary
+                )
+            ],
+            invalidVariants: [.init(origin: "", destination: "Verbi", reason: "settings.dictionary.import.reason.empty_origin".localized)],
+            mergedTerms: [VocabularyTerm(term: "Verbi", definition: "App")],
+            mergedRules: [VocabularyReplacementRule(find: "verby", replace: "Verbi")]
+        )
     }
 }

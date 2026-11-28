@@ -1,8 +1,6 @@
 import SwiftUI
 import VerbiCoreCommon
 
-// preview-check: ignore — sidebar preview requires the SettingsPage navigation environment.
-
 struct SettingsSidebarView: View {
     @Binding var selectedSection: SettingsSection
     @Environment(\.controlActiveState) private var controlActiveState
@@ -53,5 +51,12 @@ struct SettingsSidebarView: View {
 
     private func sidebarIcon(for section: SettingsSection) -> String {
         selectedSection == section ? section.selectedSidebarIcon : section.icon
+    }
+}
+
+#Preview("Settings sidebar") {
+    PreviewStateContainer(SettingsSection.activity) { selection in
+        SettingsSidebarView(selectedSection: selection)
+            .frame(width: 220, height: 420)
     }
 }

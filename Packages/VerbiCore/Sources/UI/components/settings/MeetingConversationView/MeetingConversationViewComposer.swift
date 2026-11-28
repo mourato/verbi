@@ -1,8 +1,9 @@
 import SwiftUI
+import VerbiCoreAI
 import VerbiCoreCommon
+import VerbiCoreDomain
 import VerbiCoreInfrastructure
 
-// preview-check: ignore — composer is previewed by MeetingConversationView.
 extension MeetingConversationView {
     var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -134,4 +135,36 @@ extension MeetingConversationView {
             || isLoadingTranscription
             || dictationState == .processing
     }
+}
+
+#Preview("Meeting conversation composer") {
+    MeetingConversationView(
+        transcription: nil,
+        isLoadingTranscription: false,
+        turns: [],
+        questionText: "What did we decide about the release checklist?",
+        meetingNotesContent: .empty,
+        onQuestionChange: { _ in },
+        onAsk: {},
+        onRetry: { _, _ in },
+        isAnswering: false,
+        currentErrorMessage: nil,
+        effectiveModelSelection: MeetingQAModelSelection(
+            providerRawValue: LLMProvider.openai.rawValue,
+            modelID: "gpt-4o"
+        ),
+        modelOptions: [
+            .init(provider: .openai, modelID: "gpt-4o"),
+            .init(provider: .anthropic, modelID: "claude-3-5-sonnet")
+        ],
+        isLoadingModelOptions: false,
+        onModelChange: { _ in },
+        onRefreshModelOptions: {},
+        dictationState: .idle,
+        dictationErrorMessage: nil,
+        onToggleDictation: {}
+    )
+    .composer
+    .frame(width: 620)
+    .padding()
 }

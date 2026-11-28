@@ -2,8 +2,6 @@ import SwiftUI
 import VerbiCoreCommon
 import VerbiCoreInfrastructure
 
-// preview-check: ignore — picker sheet requires the owning provider registration fixture.
-
 public struct EnhancementsProviderPickerSheet: View {
     let registeredBuiltInProviders: Set<LLMProvider>
     let onSelect: (LLMProvider) -> Void
@@ -84,4 +82,12 @@ public struct EnhancementsProviderPickerSheet: View {
             "settings.enhancements.provider.custom.desc".localized
         }
     }
+}
+
+#Preview("Enhancements provider picker") {
+    EnhancementsProviderPickerSheet(
+        registeredBuiltInProviders: [.openai, .anthropic],
+        onSelect: { _ in },
+        onCancel: {}
+    )
 }

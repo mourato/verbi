@@ -2,8 +2,6 @@ import SwiftUI
 import VerbiCoreCommon
 import VerbiCoreInfrastructure
 
-// preview-check: ignore — app search sheet requires the owning catalog fixture.
-
 public struct AppSearchSheet: View {
     @ObservedObject private var viewModel: InstalledAppsSelectionViewModel
     @Binding private var isPresented: Bool
@@ -158,4 +156,21 @@ public struct AppSearchSheet: View {
             isLoading = false
         }
     }
+}
+
+#Preview("App search sheet") {
+    @Previewable @State var isPresented = true
+
+    AppSearchSheet(
+        viewModel: InstalledAppsSelectionViewModel(
+            defaultBundleIdentifiers: ["com.apple.Notes"],
+            hasConfigured: { true },
+            loadBundleIdentifiers: { ["com.apple.Notes"] },
+            saveBundleIdentifiers: { _ in }
+        ),
+        isPresented: $isPresented,
+        titleKey: "settings.context_awareness.protect_sensitive_apps",
+        descriptionKey: "settings.context_awareness.protect_sensitive_apps_desc",
+        addButtonKey: "settings.context_awareness.excluded_apps_add"
+    )
 }

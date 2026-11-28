@@ -330,6 +330,3 @@ extension CaptureArtifactMO {
         return Int16(clamped)
     }
 }
-
-@available(*, deprecated, renamed: "CaptureArtifactMO")
-public typealias TranscriptionMO = CaptureArtifactMO

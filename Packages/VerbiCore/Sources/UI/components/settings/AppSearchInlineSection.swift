@@ -2,8 +2,6 @@ import SwiftUI
 import VerbiCoreCommon
 import VerbiCoreInfrastructure
 
-// preview-check: ignore — inline search requires the owning Settings search state.
-
 public struct AppSearchInlineSection: View {
     private let appCatalog: [InstalledApplicationRecord]
     private let isLoading: Bool
@@ -117,4 +115,19 @@ public struct AppSearchInlineSection: View {
         .background(AppDesignSystem.Colors.subtleFill2)
         .clipShape(RoundedRectangle(cornerRadius: AppDesignSystem.Layout.smallCornerRadius))
     }
+}
+
+#Preview("App search inline section") {
+    AppSearchInlineSection(
+        appCatalog: [
+            InstalledApplicationRecord(bundleIdentifier: "com.apple.Safari", displayName: "Safari"),
+            InstalledApplicationRecord(bundleIdentifier: "com.apple.Notes", displayName: "Notes"),
+            InstalledApplicationRecord(bundleIdentifier: "com.tinyspeck.slackmacgap", displayName: "Slack")
+        ],
+        isLoading: false,
+        selectedBundleIdentifiers: ["com.apple.Notes"],
+        onAdd: { _ in }
+    )
+    .padding()
+    .frame(width: 360)
 }

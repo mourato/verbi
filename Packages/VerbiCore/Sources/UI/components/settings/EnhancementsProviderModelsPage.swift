@@ -6,8 +6,6 @@ import VerbiCoreData
 import VerbiCoreDomain
 import VerbiCoreInfrastructure
 
-// preview-check: ignore — provider models page requires the owning provider fixture.
-
 public struct EnhancementsProviderModelsPage: View {
     struct RegistrationEditorContext: Identifiable {
         let id = UUID()
@@ -237,4 +235,19 @@ extension EnhancementsProviderModelsPage {
         }
         return postProcessingViewModel.settings.isEnhancementsRegistrationSelected(registration, for: mode)
     }
+}
+
+#Preview("Enhancements provider models page") {
+    SettingsFormPage {
+        SettingsFormSectionHeader(title: "settings.section.models".localized, icon: "cpu")
+    } content: {
+        EnhancementsProviderModelsPage(
+            viewModel: AISettingsViewModel(
+                settings: AppSettingsStore.shared,
+                credentialBootstrapPolicy: .deferredUserAction
+            ),
+            postProcessingViewModel: PostProcessingSettingsViewModel(settings: AppSettingsStore.shared)
+        )
+    }
+    .frame(width: 680, height: 560)
 }
