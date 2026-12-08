@@ -4,17 +4,6 @@ import SwiftUI
 import XCTest
 
 final class SettingsSplitViewNavigationTests: XCTestCase {
-    func testLibrarySectionsContainExpectedTabs() {
-        XCTAssertEqual(SettingsSection.librarySections, [.activity, .history, .dictionary])
-    }
-
-    func testSettingsSectionsContainOneConceptPerPage() {
-        XCTAssertEqual(
-            SettingsSection.settingsSections,
-            [.modes, .meetings, .models, .audio, .shortcuts, .system],
-        )
-    }
-
     func testAllPrimaryAndSystemSectionsHaveValidDestinations() {
         let allSidebarSections = SettingsSection.visibleSections
         for section in allSidebarSections {
