@@ -11,8 +11,9 @@ Read during review (Standards axis) and retro. Extends the global standards at
 - Failure here: recording that starts without a user action.
 - Skip: `App/Assets.xcassets/`.
 - Needs a person: `App/Verbi.entitlements`, Keychain code
-  (`KeychainManager.swift`, `DefaultKeychainProvider.swift`), and remote
-  transcription clients in `Packages/VerbiCore/Sources/AI/Services/`.
+  (`Packages/VerbiCore/Sources/Infrastructure/Services/KeychainManager.swift`,
+  `Packages/VerbiCore/Sources/Infrastructure/Services/DefaultKeychainProvider.swift`),
+  and remote transcription clients in `Packages/VerbiCore/Sources/AI/Services/`.
 
 ## Rules
 
