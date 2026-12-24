@@ -164,6 +164,8 @@ final class AssistantIndicatorActionWiringTests: XCTestCase {
     }
 
     func testMenuStateIsIdleAfterUnexpectedRecorderStopFailure() async {
+        settings.recordingIndicatorEnabled = true
+
         let recorder = MockAssistantDictationRecorder()
         let indicator = FloatingRecordingIndicatorController(settingsStore: settings)
         let service = AssistantVoiceCommandService(
@@ -174,7 +176,7 @@ final class AssistantIndicatorActionWiringTests: XCTestCase {
 
         await service.startRecording(flow: .assistantMode)
         XCTAssertTrue(service.isRecording)
-        XCTAssertEqual(menuSectionState(for: service), .assistantActive)
+        XCTAssertEqual(menuSectionState(for: service, indicator: indicator), .assistantActive)
 
         recorder.recorderDidStop.send(false)
         await waitUntil(timeout: .seconds(5), message: "Assistant should surface the recorder failure.") {
@@ -183,16 +185,19 @@ final class AssistantIndicatorActionWiringTests: XCTestCase {
 
         XCTAssertFalse(service.isProcessing)
         XCTAssertTrue(indicator.isVisible)
+        XCTAssertEqual(indicator.renderState.kind, .assistant)
         guard case .error = indicator.renderState.mode else {
             XCTFail("Expected indicator error mode, got \(indicator.renderState.mode)")
             return
         }
-        let commandState = AppCommandState(recordingSection: menuSectionState(for: service))
+        let commandState = AppCommandState(recordingSection: menuSectionState(for: service, indicator: indicator))
         XCTAssertFalse(commandState.showsCancelAction)
         XCTAssertEqual(commandState.assistantTitleKey, "menubar.assistant")
     }
 
     func testMenuStateIsIdleAfterStopAndProcessFailure() async {
+        settings.recordingIndicatorEnabled = true
+
         let recorder = MockAssistantDictationRecorder()
         recorder.nextStopURL = nil
         let indicator = FloatingRecordingIndicatorController(settingsStore: settings)
@@ -204,28 +209,31 @@ final class AssistantIndicatorActionWiringTests: XCTestCase {
 
         await service.startRecording(flow: .assistantMode)
         XCTAssertTrue(service.isRecording)
-        XCTAssertEqual(menuSectionState(for: service), .assistantActive)
+        XCTAssertEqual(menuSectionState(for: service, indicator: indicator), .assistantActive)
 
         await service.stopAndProcess()
 
         XCTAssertFalse(service.isRecording)
         XCTAssertFalse(service.isProcessing)
         XCTAssertTrue(indicator.isVisible)
+        XCTAssertEqual(indicator.renderState.kind, .assistant)
         guard case .error = indicator.renderState.mode else {
             XCTFail("Expected indicator error mode, got \(indicator.renderState.mode)")
             return
         }
-        let commandState = AppCommandState(recordingSection: menuSectionState(for: service))
+        let commandState = AppCommandState(recordingSection: menuSectionState(for: service, indicator: indicator))
         XCTAssertFalse(commandState.showsCancelAction)
         XCTAssertEqual(commandState.assistantTitleKey, "menubar.assistant")
     }
 
-    private func menuSectionState(for service: AssistantVoiceCommandService) -> MenuBarRecordingSectionState {
-        MenuBarRecordingSectionState(
-            isRecordingManagerActive: false,
-            recordingSource: .microphone,
-            isAssistantRecording: service.isRecording,
-            isAssistantProcessing: service.isProcessing
+    private func menuSectionState(
+        for service: AssistantVoiceCommandService,
+        indicator: FloatingRecordingIndicatorController
+    ) -> MenuBarRecordingSectionState {
+        MenuBarRecordingSectionState.derive(
+            recordingManager: .shared,
+            assistantService: service,
+            indicator: indicator
         )
     }
 

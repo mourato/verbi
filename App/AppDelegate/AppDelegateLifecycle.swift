@@ -358,12 +358,10 @@ extension AppDelegate {
             && !isTranscribing
             && (isAssistantRecording || isAssistantProcessing || isAssistantOwnedOverlayVisible)
         let commandState = AppCommandState(
-            recordingSection: MenuBarRecordingSectionState(
-                isRecordingManagerActive: isRecording || isStarting || isTranscribing,
-                recordingSource: recordingManager.recordingSource,
-                capturePurpose: recordingManager.currentCapturePurpose,
-                isAssistantRecording: isAssistantRecording,
-                isAssistantProcessing: isAssistantProcessing
+            recordingSection: MenuBarRecordingSectionState.derive(
+                recordingManager: recordingManager,
+                assistantService: assistantVoiceCommandService,
+                indicator: floatingIndicatorController
             ),
             cancelRecordingShortcutDefinition: settingsStore.cancelRecordingShortcutDefinition,
             meetingCapabilityEnabled: settingsStore.isMeetingTranscriptionEnabled,
