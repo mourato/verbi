@@ -853,8 +853,6 @@
 "transcription.service" = "Service";
 "transcription.model" = "Model";
 "transcription.device" = "Device";
-"transcription.processed" = "Processed";
-"transcription.title" = "Transcription";
 "transcription.ai_actions" = "AI Actions";
 "transcription.info.title" = "Recording Details";
 "transcription.info.recording" = "Recording";

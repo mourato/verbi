@@ -854,8 +854,6 @@
 "transcription.service" = "Serviço";
 "transcription.model" = "Modelo";
 "transcription.device" = "Dispositivo";
-"transcription.processed" = "Processado";
-"transcription.title" = "Transcrição";
 "transcription.ai_actions" = "Ações de IA";
 "transcription.info.title" = "Detalhes da gravação";
 "transcription.info.recording" = "Gravação";
