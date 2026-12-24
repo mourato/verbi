@@ -362,7 +362,8 @@ extension AppDelegate {
                 isRecordingManagerActive: isRecording || isStarting || isTranscribing,
                 recordingSource: recordingManager.recordingSource,
                 capturePurpose: recordingManager.currentCapturePurpose,
-                isAssistantRecording: isAssistantRecording || isAssistantOwnedOverlayVisible
+                isAssistantRecording: isAssistantRecording,
+                isAssistantProcessing: isAssistantProcessing
             ),
             cancelRecordingShortcutDefinition: settingsStore.cancelRecordingShortcutDefinition,
             meetingCapabilityEnabled: settingsStore.isMeetingTranscriptionEnabled,

@@ -10,9 +10,10 @@ public enum MenuBarRecordingSectionState: Equatable, Sendable {
         isRecordingManagerActive: Bool,
         recordingSource: RecordingSource,
         capturePurpose: CapturePurpose? = nil,
-        isAssistantRecording: Bool
+        isAssistantRecording: Bool,
+        isAssistantProcessing: Bool = false
     ) {
-        if isAssistantRecording {
+        if isAssistantRecording || isAssistantProcessing {
             self = .assistantActive
             return
         }
