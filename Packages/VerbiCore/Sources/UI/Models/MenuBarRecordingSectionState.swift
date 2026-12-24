@@ -44,26 +44,15 @@ public enum MenuBarRecordingSectionState: Equatable, Sendable {
     @MainActor
     public static func derive(
         recordingManager: RecordingManager,
-        assistantService: AssistantVoiceCommandService,
-        indicator: FloatingRecordingIndicatorController
+        assistantService: AssistantVoiceCommandService
     ) -> MenuBarRecordingSectionState {
-        let isAssistantOwnedOverlayVisible = indicator.isVisible && {
-            switch indicator.renderState.kind {
-            case .assistant, .assistantIntegration:
-                true
-            case .dictation, .meeting:
-                false
-            }
-        }()
-        let assistantOverlayMode = isAssistantOwnedOverlayVisible ? indicator.renderState.mode : nil
-        let isAssistantOverlayRecording = assistantOverlayMode == .recording || assistantOverlayMode == .starting
-        return MenuBarRecordingSectionState(
+        MenuBarRecordingSectionState(
             isRecordingManagerActive: recordingManager.isRecording
                 || recordingManager.isStartingRecording
                 || recordingManager.isForegroundTranscribing,
             recordingSource: recordingManager.recordingSource,
             capturePurpose: recordingManager.currentCapturePurpose,
-            isAssistantRecording: assistantService.isRecording || isAssistantOverlayRecording,
+            isAssistantRecording: assistantService.isRecording,
             isAssistantProcessing: assistantService.isProcessing
         )
     }

@@ -360,8 +360,7 @@ extension AppDelegate {
         let commandState = AppCommandState(
             recordingSection: MenuBarRecordingSectionState.derive(
                 recordingManager: recordingManager,
-                assistantService: assistantVoiceCommandService,
-                indicator: floatingIndicatorController
+                assistantService: assistantVoiceCommandService
             ),
             cancelRecordingShortcutDefinition: settingsStore.cancelRecordingShortcutDefinition,
             meetingCapabilityEnabled: settingsStore.isMeetingTranscriptionEnabled,
