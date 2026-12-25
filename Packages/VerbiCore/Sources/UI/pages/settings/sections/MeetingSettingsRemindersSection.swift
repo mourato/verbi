@@ -50,3 +50,12 @@ struct MeetingSettingsRemindersSection: View {
         }
     }
 }
+
+#if DEBUG
+    #Preview("Meeting reminders") {
+        Form {
+            MeetingSettingsRemindersSection(settings: .shared)
+        }
+        .frame(width: 620)
+    }
+#endif
