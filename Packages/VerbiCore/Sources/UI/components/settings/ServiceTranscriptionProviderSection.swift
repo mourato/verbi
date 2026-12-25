@@ -50,9 +50,11 @@ public struct ServiceTranscriptionProviderSection: View {
     }
 }
 
-#Preview("Transcription provider") {
-    Form {
-        ServiceTranscriptionProviderSection(viewModel: ServiceSettingsViewModel())
+#if DEBUG
+    #Preview("Transcription provider") {
+        Form {
+            ServiceTranscriptionProviderSection(viewModel: ServiceSettingsViewModel())
+        }
+        .frame(width: 760)
     }
-    .frame(width: 760)
-}
+#endif

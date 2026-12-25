@@ -481,8 +481,10 @@ public struct MeetingConversationView: View {
     }
 }
 
-#Preview("Meeting conversation") {
-    MeetingConversationView.previewFixture
-        .frame(width: 760, height: 680)
-        .padding()
-}
+#if DEBUG
+    #Preview("Meeting conversation") {
+        MeetingConversationView.previewFixture
+            .frame(width: 760, height: 680)
+            .padding()
+    }
+#endif
