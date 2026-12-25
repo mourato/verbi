@@ -3,7 +3,7 @@ import Foundation
 import VerbiCoreCommon
 import VerbiCoreDomain
 
-extension BaseAudioRecorder {
+extension CaptureLifecycleRecorder {
     func startValidationTimer(url: URL, source: RecordingSource, retryCount: Int, allowsRestart: Bool = true) {
         let sessionID = UUID()
         activeValidationSessionID = sessionID
@@ -106,11 +106,6 @@ extension BaseAudioRecorder {
     private func reportRecordingFailure(_ error: Error) {
         self.error = error
         onRecordingError?(error)
-    }
-
-    func handleWorkerError(_ error: Error) {
-        AppLogger.error("Worker error", category: .recordingManager, error: error)
-        self.error = error
     }
 
     func verifyFileIntegrity(url: URL) {

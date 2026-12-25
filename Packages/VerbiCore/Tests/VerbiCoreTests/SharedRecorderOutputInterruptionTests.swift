@@ -77,8 +77,6 @@ final class SharedRecorderOutputInterruptionTests: XCTestCase {
         let applied = expectation(description: "Ducking applied to dictation recorder")
         mute.onApply = { applied.fulfill() }
         let recorder = DictationRecorder(muteController: mute)
-        recorder.activeRecordingSource = .microphone
-        recorder.isRecording = true
         recorder.outputMuteSession = mute.session
         recorder.outputDuckingLevelPercent = 30
 

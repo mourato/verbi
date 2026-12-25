@@ -9,7 +9,7 @@ import VerbiCoreDomain
 import VerbiCoreInfrastructure
 
 @MainActor
-public final class MeetingRecorder: BaseAudioRecorder, AudioRecordingService, MeetingRecordingService {
+public final class MeetingRecorder: CaptureLifecycleRecorder, AudioRecordingService, MeetingRecordingService {
     public static let shared = MeetingRecorder()
 
     enum Constants {

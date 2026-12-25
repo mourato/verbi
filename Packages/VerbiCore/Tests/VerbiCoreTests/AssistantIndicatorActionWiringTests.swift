@@ -347,7 +347,7 @@ final class AssistantIndicatorActionWiringTests: XCTestCase {
             return fake
         })
         recorder.microphonePermissionValidator = {}
-        recorder.validationInterval = 3600
+        recorder.validationInterval = 0.05
         defer { _ = await recorder.stopRecording() }
 
         let indicator = FloatingRecordingIndicatorController(settingsStore: settings)
@@ -360,14 +360,8 @@ final class AssistantIndicatorActionWiringTests: XCTestCase {
         await service.startRecording(flow: .assistantMode)
         XCTAssertTrue(service.isRecording)
 
-        let url = try XCTUnwrap(recorder.currentRecordingURL)
-        let firstSessionID = try XCTUnwrap(recorder.activeValidationSessionID)
-        await recorder.handleValidationTimeout(url: url, source: .microphone, retryCount: 0, sessionID: firstSessionID)
-        let secondSessionID = try XCTUnwrap(recorder.activeValidationSessionID)
-        await recorder.handleValidationTimeout(url: url, source: .microphone, retryCount: 1, sessionID: secondSessionID)
-
         await waitUntil(timeout: .seconds(5), message: "Assistant should surface the recorder failure.") {
-            !service.isRecording
+            if case .error = indicator.renderState.mode { true } else { false }
         }
 
         XCTAssertFalse(service.isRecording)
