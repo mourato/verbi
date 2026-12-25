@@ -112,7 +112,7 @@ final class MeetingQuestionDictationServiceTests: XCTestCase {
             return fake
         })
         recorder.microphonePermissionValidator = {}
-        recorder.validationInterval = 3600
+        recorder.validationInterval = 0.05
         defer { _ = await recorder.stopRecording() }
 
         let service = MeetingQuestionDictationService(
@@ -122,12 +122,6 @@ final class MeetingQuestionDictationServiceTests: XCTestCase {
 
         _ = await service.toggleDictation()
         XCTAssertEqual(service.state, .recording)
-
-        let url = try XCTUnwrap(recorder.currentRecordingURL)
-        let firstSessionID = try XCTUnwrap(recorder.activeValidationSessionID)
-        await recorder.handleValidationTimeout(url: url, source: .microphone, retryCount: 0, sessionID: firstSessionID)
-        let secondSessionID = try XCTUnwrap(recorder.activeValidationSessionID)
-        await recorder.handleValidationTimeout(url: url, source: .microphone, retryCount: 1, sessionID: secondSessionID)
 
         await waitUntil(timeout: .seconds(5), message: "Question dictation should surface the recorder failure.") {
             service.state == .idle

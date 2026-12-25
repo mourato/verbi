@@ -173,10 +173,16 @@ These ADRs explain the main security, privacy, and user-data rules:
 ### `BaseAudioRecorder.swift`
 
 - Recording validation gives the first capture buffer up to 4 seconds to arrive, because the first buffer after start can take seconds.
+- The microphone permission check accepts a test override so validation-restart tests never depend on hardware permission state.
+- `MixedBufferCallbackStorage` keeps an `NSLock` because the audio worker reads the callback off the main actor while other code replaces it.
+- Each recorder subclass owns its recording state, and observers read it through the get-only `AudioRecordingService` surface.
+
+### `CaptureLifecycleRecorder.swift`
+
+- Only the meeting recorder uses this lifecycle; the dictation recorder owns `DictationRecorderState` instead.
 - A capture that restarts after failed validation keeps the session active for observers.
 - Every public stop bumps the capture generation, and a start that sees it change stops itself.
 - Recording state reports the capture session, so an internal restart is not a stop.
-- The microphone permission check accepts a test override so validation-restart tests never depend on hardware permission state.
 - Stop cancels a pending validation restart so the microphone never reopens after a stop.
 - A recording start must throw CancellationError when a public stop happened after that start captured its generation.
 - Finalizing a capture tears down the active source without cancelling a pending restart; only a public stop cancels the restart.
@@ -186,11 +192,14 @@ These ADRs explain the main security, privacy, and user-data rules:
 - Mic-only recording always captures through AVCaptureSession instead of AVAudioEngine, because the engine pairs the input with the output device in an aggregate whose clock drift makes the built-in microphone abandon every I/O cycle.
 - The dictation recorder has no engine, system-audio recorder, or system-default input override path.
 - The microphone capture session starts and stops on its own lifecycle queue, and reports runtime errors or a disconnected device as a recording error, because engine device recovery does not cover it.
-
-### `MicrophoneCapture.swift`
-
+- `DictationRecorderState` is the only owner of open capture resources, and closing releases what the current state owns.
+- The state is `@Published` rather than `@Observable`, because `isRecordingPublisher` derives from it and Combine consumers rely on synchronous delivery.
+- Every phase that owns a capture has an identity. A start, timer, or microphone callback whose identity is no longer current changes nothing, and a superseded start throws CancellationError.
+- Closing waits for a microphone that is still opening before it stops it, so a late open cannot leave the microphone running.
+- A new start waits for every earlier close, so buffers from an old microphone never reach a newer file.
+- Stop during a restart finishes the file without waiting for the old microphone to close.
 - The stored preference UID is passed to the capture session so a missing device is distinguishable from no preference, and the session result reports whether it fell back, so the pill notice reads the real device.
-- Stop clears the published device and fallback flag, and the snapshot keeps the device name captured before stop so history persists it.
+- Stop clears the device and fallback flag, and the snapshot keeps the device name captured before stop so history persists it.
 
 ### `MicrophoneCaptureSession.swift`
 

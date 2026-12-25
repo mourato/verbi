@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class BaseAudioRecorderTests: XCTestCase {
     func testCaptureStartHookThrowsRecoverableError() async {
-        let recorder = BaseAudioRecorder()
+        let recorder = CaptureLifecycleRecorder()
 
         do {
             _ = try await recorder.performCaptureStart(
