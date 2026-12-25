@@ -854,14 +854,7 @@
 "transcription.service" = "Serviço";
 "transcription.model" = "Modelo";
 "transcription.device" = "Dispositivo";
-"transcription.completed" = "Concluído";
-"transcription.processed" = "Processado";
-"transcription.recorded_on" = "Gravado em %@";
-"transcription.title" = "Transcrição";
-"transcription.original_title" = "Transcrição Original";
 "transcription.ai_actions" = "Ações de IA";
-"transcription.ai_post_processing" = "Pós-Processamento com IA";
-"transcription.processing_overlay_hint" = "Aguarde, processando com IA...";
 "transcription.info.title" = "Detalhes da gravação";
 "transcription.info.recording" = "Gravação";
 "transcription.info.transcription" = "Transcrição";
@@ -989,8 +982,6 @@
 "filter.source.all" = "Todas";
 "filter.source.dictations" = "Ditados";
 "filter.source.meetings" = "Reuniões";
-"transcription.source.meeting" = "Reunião";
-"transcription.source.dictation" = "Ditado";
 
 /* Date Filters */
 "filter.date.today" = "Hoje";
