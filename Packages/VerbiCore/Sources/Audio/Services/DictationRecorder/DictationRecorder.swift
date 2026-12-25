@@ -79,17 +79,17 @@ public final class DictationRecorder: BaseAudioRecorder, AudioRecordingService {
         state = .stopping(stopping)
         await stopping.closing.value
         if state.id == stopping.id {
-            finishStopping(waitingFor: stopping.earlierClosing)
+            finishStopping(stopping)
         }
         return stopping.file
     }
 
-    private func finishStopping(waitingFor earlierClosing: Task<Void, Never>?) {
-        guard let earlierClosing else {
+    private func finishStopping(_ finished: State.Stopping) {
+        guard let earlierClosing = finished.earlierClosing else {
             state = .idle
             return
         }
-        let stopping = State.Stopping(file: nil, closing: earlierClosing, earlierClosing: nil)
+        let stopping = State.Stopping(file: finished.file, closing: earlierClosing, earlierClosing: nil)
         state = .stopping(stopping)
         Task {
             await earlierClosing.value
@@ -240,26 +240,27 @@ extension DictationRecorder {
     private func validateRecording(sessionID: UUID, retryCount: Int) async {
         guard state.id == sessionID else { return }
         let hasReceivedAudio = await worker.getHasReceivedValidBuffer()
-        guard case let .recording(recording) = state, recording.id == sessionID else { return }
+        guard let file = silentRecordingFile(sessionID: sessionID, hasReceivedAudio: hasReceivedAudio) else { return }
 
-        guard !hasReceivedAudio else {
-            AppLogger.info("Recording validation successful", category: .recordingManager)
-            return
+        if retryCount < Self.maxRestarts {
+            await restartRecording(to: file, retryCount: retryCount + 1)
+        } else {
+            await abandonSilentRecording(at: file)
         }
-        AppLogger.error("Recording validation failed - no valid buffers received", category: .recordingManager)
-
-        guard let opening = try? await closeCapture(entering: State.restarting, file: recording.file) else { return }
-
-        guard retryCount < Self.maxRestarts else {
-            AppLogger.fault("Recording failed after retries", category: .recordingManager)
-            try? FileManager.default.removeItem(at: recording.file)
-            fail(AudioRecorderError.recordingValidationFailed)
-            return
-        }
-        await restartRecording(opening, retryCount: retryCount + 1)
     }
 
-    private func restartRecording(_ opening: State.Opening, retryCount: Int) async {
+    private func silentRecordingFile(sessionID: UUID, hasReceivedAudio: Bool) -> URL? {
+        guard case let .recording(recording) = state, recording.id == sessionID else { return nil }
+        guard !hasReceivedAudio else {
+            AppLogger.info("Recording validation successful", category: .recordingManager)
+            return nil
+        }
+        AppLogger.error("Recording validation failed - no valid buffers received", category: .recordingManager)
+        return recording.file
+    }
+
+    private func restartRecording(to file: URL, retryCount: Int) async {
+        guard let opening = try? await closeCapture(entering: State.restarting, file: file) else { return }
         AppLogger.info(
             "Retrying recording",
             category: .recordingManager,
@@ -270,12 +271,23 @@ extension DictationRecorder {
             try ensureCurrent(opening.id)
             try await openMicrophone(for: opening, in: State.restarting, retryCount: retryCount)
         } catch {
-            guard state.id == opening.id,
-                  await (try? closeCapture(entering: State.restarting, file: opening.file)) != nil
-            else { return }
-            AppLogger.error("Retry failed", category: .recordingManager, error: error)
-            fail(error)
+            await abandonRestart(opening, reason: error)
         }
+    }
+
+    private func abandonRestart(_ opening: State.Opening, reason: Error) async {
+        guard state.id == opening.id,
+              await (try? closeCapture(entering: State.restarting, file: opening.file)) != nil
+        else { return }
+        AppLogger.error("Retry failed", category: .recordingManager, error: reason)
+        fail(reason)
+    }
+
+    private func abandonSilentRecording(at file: URL) async {
+        guard await (try? closeCapture(entering: State.restarting, file: file)) != nil else { return }
+        AppLogger.fault("Recording failed after retries", category: .recordingManager)
+        try? FileManager.default.removeItem(at: file)
+        fail(AudioRecorderError.recordingValidationFailed)
     }
 
     private func fail(_ reason: Error) {

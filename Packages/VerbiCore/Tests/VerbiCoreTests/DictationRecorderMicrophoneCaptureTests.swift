@@ -222,6 +222,8 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
         let fake = try FakeMicrophoneCaptureSession()
         let recorder = makeRecorder(capture: fake)
 
+        try AppSettingsTestIsolationLock.acquire()
+        defer { AppSettingsTestIsolationLock.release() }
         let settings = AppSettingsStore.shared
         settings.resetToDefaults()
         settings.useSystemDefaultInput = false
@@ -236,6 +238,8 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
     }
 
     func testMissingStoredPreferenceFallsBackThroughRecordingStart() async throws {
+        try AppSettingsTestIsolationLock.acquire()
+        defer { AppSettingsTestIsolationLock.release() }
         let settings = AppSettingsStore.shared
         settings.resetToDefaults()
         settings.useSystemDefaultInput = false
@@ -259,6 +263,8 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
         fake.simulatedDevicesByUID = ["usb-mic": FakeCaptureDevice(uid: "usb-mic", name: "Fake USB Microphone")]
         let recorder = makeRecorder(capture: fake)
 
+        try AppSettingsTestIsolationLock.acquire()
+        defer { AppSettingsTestIsolationLock.release() }
         let settings = AppSettingsStore.shared
         settings.resetToDefaults()
         settings.useSystemDefaultInput = false

@@ -28,7 +28,7 @@ enum DictationRecorderState {
 
     struct Stopping {
         let id = UUID()
-        let file: URL?
+        let file: URL
         let closing: Task<Void, Never>
         let earlierClosing: Task<Void, Never>?
     }

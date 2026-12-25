@@ -1,5 +1,6 @@
 import AVFoundation
 @testable import VerbiCoreAudio
+@testable import VerbiCoreInfrastructure
 import XCTest
 
 @MainActor
@@ -7,7 +8,15 @@ final class DictationRecorderStateTests: XCTestCase {
     private var captures: [FakeMicrophoneCaptureSession] = []
     private var ownedURLs: [URL] = []
 
+    override func setUp() async throws {
+        try await super.setUp()
+        try AppSettingsTestIsolationLock.acquire()
+        AppSettingsStore.shared.resetToDefaults()
+    }
+
     override func tearDown() async throws {
+        AppSettingsStore.shared.resetToDefaults()
+        AppSettingsTestIsolationLock.release()
         captures = []
         for url in ownedURLs {
             try? FileManager.default.removeItem(at: url)
@@ -22,17 +31,7 @@ final class DictationRecorderStateTests: XCTestCase {
         let working = try FakeMicrophoneCaptureSession()
         let recorder = makeRecorder(captures: [failing, working])
 
-        do {
-            try await recorder.startRecording(to: makeTemporaryURL(), source: .microphone)
-            XCTFail("The failed microphone should fail the start.")
-        } catch {
-            guard case .failedToStartEngine = error as? AudioRecorderError else {
-                return XCTFail("Expected failedToStartEngine, got \(error)")
-            }
-        }
-        guard case .failed = recorder.state else {
-            return XCTFail("Expected failed, got \(recorder.state)")
-        }
+        await assertStartFails(recorder)
         XCTAssertEqual(failing.stopCallCount, 1)
         XCTAssertFalse(recorder.isRecording)
 
@@ -42,6 +41,28 @@ final class DictationRecorderStateTests: XCTestCase {
         let stoppedURL = await recorder.stopRecording()
         XCTAssertEqual(stoppedURL, url)
         XCTAssertEqual(working.stopCallCount, 1)
+    }
+
+    private func assertStartFails(_ recorder: DictationRecorder) async {
+        do {
+            try await recorder.startRecording(to: makeTemporaryURL(), source: .microphone)
+            XCTFail("The failed microphone should fail the start.")
+        } catch {
+            assertFailedToStartEngine(error)
+        }
+        assertFailedState(recorder)
+    }
+
+    private func assertFailedToStartEngine(_ error: Error?) {
+        guard case .failedToStartEngine = error as? AudioRecorderError else {
+            return XCTFail("Expected failedToStartEngine, got \(String(describing: error))")
+        }
+    }
+
+    private func assertFailedState(_ recorder: DictationRecorder) {
+        guard case .failed = recorder.state else {
+            return XCTFail("Expected failed, got \(recorder.state)")
+        }
     }
 
     func testLateMicrophoneFailureDoesNotAffectNewerSession() async throws {
@@ -188,15 +209,21 @@ final class DictationRecorderStateTests: XCTestCase {
         failing.failNextStarts(with: FakeMicrophoneCaptureSessionError.simulatedFailure)
         let recorder = makeRecorder(captures: [silent, failing])
         recorder.validationInterval = 0.05
+        let log = RecorderEventLog()
+        recorder.onRecordingError = { error in
+            MainActor.assumeIsolated { log.append(.error(error)) }
+        }
         try await recorder.startRecording(to: makeTemporaryURL(), source: .microphone)
+        let cancellable = recorder.isRecordingPublisher.sink { log.append(.isRecording($0)) }
+        defer { cancellable.cancel() }
 
         await waitUntil(timeout: .seconds(5), message: "The failed restart should end the capture.") {
             if case .failed = recorder.state { true } else { false }
         }
 
-        guard case .failedToStartEngine = recorder.error as? AudioRecorderError else {
-            return XCTFail("Expected failedToStartEngine, got \(String(describing: recorder.error))")
-        }
+        XCTAssertEqual(log.names, ["recording: true", "error", "recording: false"])
+        assertFailedToStartEngine(log.errors.first)
+        assertFailedToStartEngine(recorder.error)
         XCTAssertFalse(recorder.isRecording)
         XCTAssertEqual(failing.stopCallCount, 1)
     }
@@ -221,6 +248,58 @@ final class DictationRecorderStateTests: XCTestCase {
         XCTAssertEqual(firstURL, url)
         XCTAssertEqual(secondURL, url)
         XCTAssertEqual(fake.stopCallCount, 1)
+    }
+
+    func testDoubleStopDuringRestartReturnsSameFileWhileOldMicrophoneCloses() async throws {
+        let silent = try FakeMicrophoneCaptureSession()
+        silent.closeStopGate()
+        defer { silent.openStopGate() }
+        let recorder = makeRecorder(captures: [silent])
+        recorder.validationInterval = 0.05
+        let url = makeTemporaryURL()
+        try await recorder.startRecording(to: url, source: .microphone)
+        await waitUntil(timeout: .seconds(5), message: "The old microphone should be closing.") {
+            silent.stopCallCount == 1
+        }
+        XCTAssertTrue(recorder.isRecording)
+
+        await assertDoubleStop(of: recorder, returns: url, whileClosing: silent)
+    }
+
+    func testDoubleStopDuringStartReturnsSameFileWhileOldMicrophoneCloses() async throws {
+        let old = try FakeMicrophoneCaptureSession()
+        old.closeStopGate()
+        defer { old.openStopGate() }
+        let recorder = makeRecorder(captures: [old])
+        try await recorder.startRecording(to: makeTemporaryURL(), source: .microphone)
+        let url = makeTemporaryURL()
+        let start = Task { try await recorder.startRecording(to: url, source: .microphone) }
+        await waitUntil(timeout: .seconds(5), message: "The old microphone should be closing.") {
+            old.stopCallCount == 1
+        }
+
+        await assertDoubleStop(of: recorder, returns: url, whileClosing: old)
+        do {
+            try await start.value
+            XCTFail("The stopped start should be cancelled.")
+        } catch is CancellationError {}
+    }
+
+    private func assertDoubleStop(
+        of recorder: DictationRecorder,
+        returns url: URL,
+        whileClosing microphone: FakeMicrophoneCaptureSession
+    ) async {
+        let firstURL = await recorder.stopRecording()
+        let second = Task { await recorder.stopRecording() }
+        await drainMainActor()
+        microphone.openStopGate()
+        let secondURL = await second.value
+
+        XCTAssertEqual(firstURL, url)
+        XCTAssertEqual(secondURL, url)
+        XCTAssertEqual(microphone.stopCallCount, 1)
+        XCTAssertFalse(recorder.isRecording)
     }
 
     private func makeRecorder(captures: [FakeMicrophoneCaptureSession]) -> DictationRecorder {
@@ -250,5 +329,34 @@ final class DictationRecorderStateTests: XCTestCase {
         for _ in 0 ..< 20 {
             await Task.yield()
         }
+    }
+}
+
+@MainActor
+private final class RecorderEventLog {
+    enum Event {
+        case isRecording(Bool)
+        case error(Error)
+    }
+
+    private var events: [Event] = []
+
+    var names: [String] {
+        events.map { event in
+            switch event {
+            case let .isRecording(value): "recording: \(value)"
+            case .error: "error"
+            }
+        }
+    }
+
+    var errors: [Error] {
+        events.compactMap { event in
+            if case let .error(error) = event { error } else { nil }
+        }
+    }
+
+    func append(_ event: Event) {
+        events.append(event)
     }
 }

@@ -192,14 +192,19 @@ These ADRs explain the main security, privacy, and user-data rules:
 - Mic-only recording always captures through AVCaptureSession instead of AVAudioEngine, because the engine pairs the input with the output device in an aggregate whose clock drift makes the built-in microphone abandon every I/O cycle.
 - The dictation recorder has no engine, system-audio recorder, or system-default input override path.
 - The microphone capture session starts and stops on its own lifecycle queue, and reports runtime errors or a disconnected device as a recording error, because engine device recovery does not cover it.
-- `DictationRecorderState` is the only owner of open capture resources, and closing releases what the current state owns.
 - The state is `@Published` rather than `@Observable`, because `isRecordingPublisher` derives from it and Combine consumers rely on synchronous delivery.
-- Every phase that owns a capture has an identity. A start, timer, or microphone callback whose identity is no longer current changes nothing, and a superseded start throws CancellationError.
+- A start, timer, or microphone callback whose identity is no longer current changes nothing, and a superseded start throws CancellationError.
 - Closing waits for a microphone that is still opening before it stops it, so a late open cannot leave the microphone running.
 - A new start waits for every earlier close, so buffers from an old microphone never reach a newer file.
 - Stop during a restart finishes the file without waiting for the old microphone to close.
 - The stored preference UID is passed to the capture session so a missing device is distinguishable from no preference, and the session result reports whether it fell back, so the pill notice reads the real device.
 - Stop clears the device and fallback flag, and the snapshot keeps the device name captured before stop so history persists it.
+
+### `DictationRecorderState.swift`
+
+- `DictationRecorderState` is the only owner of open capture resources, and closing releases what the current state owns.
+- Every phase that owns a capture has an identity, which is how late work is recognized as stale.
+- A stopping state keeps its file until every earlier close ends, so a repeated stop returns the same recording.
 
 ### `MicrophoneCaptureSession.swift`
 
