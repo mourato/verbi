@@ -43,6 +43,28 @@ final class MenuBarRecordingSectionStateTests: XCTestCase {
         XCTAssertEqual(state, .assistantActive)
     }
 
+    func testAssistantWhenAssistantIsProcessingAfterRecordingStopped() {
+        let state = MenuBarRecordingSectionState(
+            isRecordingManagerActive: false,
+            recordingSource: .microphone,
+            isAssistantRecording: false,
+            isAssistantProcessing: true
+        )
+
+        XCTAssertEqual(state, .assistantActive)
+    }
+
+    func testIdleWhenAssistantFailedAndIsNeitherRecordingNorProcessing() {
+        let state = MenuBarRecordingSectionState(
+            isRecordingManagerActive: false,
+            recordingSource: .microphone,
+            isAssistantRecording: false,
+            isAssistantProcessing: false
+        )
+
+        XCTAssertEqual(state, .idle)
+    }
+
     func testManagerStartingStateIsRenderedAsActive() {
         let state = MenuBarRecordingSectionState(
             isRecordingManagerActive: true,
