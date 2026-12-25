@@ -149,7 +149,10 @@ final class AssistantIndicatorActionWiringTests: XCTestCase {
 
         recorder.recorderDidStop.send(false)
         await waitUntil(timeout: .seconds(5), message: "Assistant should surface the recorder failure.") {
-            !service.isRecording
+            if case .error = indicator.renderState.mode {
+                return !service.isRecording
+            }
+            return false
         }
 
         XCTAssertFalse(service.isRecording)
@@ -180,7 +183,10 @@ final class AssistantIndicatorActionWiringTests: XCTestCase {
 
         recorder.recorderDidStop.send(false)
         await waitUntil(timeout: .seconds(5), message: "Assistant should surface the recorder failure.") {
-            !service.isRecording
+            if case .error = indicator.renderState.mode {
+                return !service.isRecording
+            }
+            return false
         }
 
         XCTAssertFalse(service.isProcessing)
