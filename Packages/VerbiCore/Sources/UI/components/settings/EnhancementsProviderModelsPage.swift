@@ -165,11 +165,13 @@ extension EnhancementsProviderModelsPage {
 
                 ForEach([CaptureMode.meeting, .dictation], id: \.self) { mode in
                     if isRegistrationSelected(registration.id, in: mode) {
-                        Text(mode == .meeting
-                            ? "settings.enhancements.selector.meeting.title".localized
-                            : "settings.enhancements.selector.dictation.title".localized)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Text(
+                            mode == .meeting
+                                ? "settings.enhancements.selector.meeting.title".localized
+                                : "settings.enhancements.selector.dictation.title".localized
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 }
 
@@ -196,11 +198,13 @@ extension EnhancementsProviderModelsPage {
                 .help("settings.enhancements.provider_models.status.not_ready_missing_key".localized)
                 .accessibilityLabel("settings.enhancements.provider_models.status.not_ready_missing_key".localized)
         case .missingModel, .invalidBaseURL:
-            Text(issue == .missingModel
-                ? "settings.enhancements.provider_models.status.not_ready_missing_model".localized
-                : "settings.enhancements.provider_models.status.not_ready_invalid_url".localized)
-                .font(.caption)
-                .foregroundStyle(AppDesignSystem.Colors.warning)
+            Text(
+                issue == .missingModel
+                    ? "settings.enhancements.provider_models.status.not_ready_missing_model".localized
+                    : "settings.enhancements.provider_models.status.not_ready_invalid_url".localized
+            )
+            .font(.caption)
+            .foregroundStyle(AppDesignSystem.Colors.warning)
         }
     }
 

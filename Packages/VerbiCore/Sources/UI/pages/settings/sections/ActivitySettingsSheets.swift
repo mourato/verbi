@@ -89,6 +89,10 @@ struct ActivityEventDetailSheet: View {
     }
 }
 
+#Preview("Activity more insights") {
+    ActivityMoreInsightsSheet(viewModel: MetricsDashboardViewModel())
+}
+
 @ViewBuilder
 private func sheetHeader(title: String, onDismiss: @escaping () -> Void) -> some View {
     HStack {
