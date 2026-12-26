@@ -45,6 +45,11 @@ security, cross-module architecture, and release infrastructure.
 Run `make guidance-check` after changing this file, `.agents/`, or referenced
 command documentation. Guidance-only changes use `make guidance-check`;
 validation-infrastructure changes also require `make workflow-test`.
+Commands that build or test Swift run one at a time per machine through the
+optional queue `${AGENT_CONFIG_HOME:-$HOME/.agents}/scripts/heavy-job.sh`
+(`scripts/lib/heavy-job.sh` restarts the script inside it). `WAIT` means another
+build holds the lock; the command starts by itself. Without that file, commands
+run directly. App launch, `make docs-preview`, and light gates never hold it.
 Use `AGENT=1 make lint FILES="App/Changed.swift"` for changed-file proof; `make lint-report` is report-only. Staged hook: `scripts/hooks/pre-commit`; `make test-hook` verifies guidance/localization on index snapshots and scoped lint. Reproduce with `make guidance-check` and `AGENT=1 make lint`.
 
 ## Security and Privacy

@@ -9,6 +9,8 @@ PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 # shellcheck source=scripts/config/app_identity.sh
 source "${PROJECT_DIR}/scripts/config/app_identity.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${PROJECT_DIR}/scripts/lib/heavy-job.sh"
 
 XCODEPROJ="${PROJECT_DIR}/${XCODEPROJ_NAME}"
 DERIVED_DATA_PATH="${PROJECT_DIR}/.xcode-build"
@@ -82,6 +84,8 @@ if [[ ! -d "${XCODEPROJ}" ]]; then
     echo "Error: Xcode project not found at ${XCODEPROJ}" >&2
     exit 1
 fi
+
+heavy_job_requeue "${PROJECT_DIR}/scripts/xcodebuild-safe.sh"
 
 compute_dependency_fingerprint() {
     local fingerprint_files=()

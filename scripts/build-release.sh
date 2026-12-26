@@ -61,7 +61,11 @@ mkdir -p "${DIST_DIR}"
 
 # Build Release
 echo -e "${YELLOW}[1/4]${NC} Building with canonical build entrypoint (Release)..."
-"${PROJECT_DIR}/scripts/run-build.sh" --configuration Release
+# build-and-run.sh --clean passes --skip-build: it already built under the lock.
+case " $* " in
+    *" --skip-build "*) ;;
+    *) "${PROJECT_DIR}/scripts/run-build.sh" --configuration Release ;;
+esac
 
 # Check build result
 BUILD_DIR="${DERIVED_DATA}/Build/Products/Release"

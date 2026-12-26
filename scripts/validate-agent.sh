@@ -9,6 +9,8 @@ PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # shellcheck source=scripts/lib/agent-output.sh
 source "${SCRIPT_DIR}/lib/agent-output.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${SCRIPT_DIR}/lib/heavy-job.sh"
 
 RUNNER_SCHEMA_VERSION=2
 AGENT_MODE=0
@@ -702,8 +704,6 @@ main() {
 
     cache_root="$(ma_agent_log_dir)/validate-agent-index"
     CACHE_RESULT="${cache_root}/${FINGERPRINT}.result.json"
-    export MA_AGENT_MODE=1
-    export MA_AGENT_VALIDATION_FINGERPRINT="${FINGERPRINT}"
 
     if [ "${DRY_RUN}" -eq 1 ]; then
         print_dry_run
@@ -720,6 +720,15 @@ main() {
         emit_agent_result "PASS" "${CACHE_RESULT}"
         return 0
     fi
+
+    # Ask for the plan of the reused decision: it can build where the preview did not.
+    if heavy_job_must_queue && { [ "${SELECTED_LANE}" = "full" ] \
+        || MA_AGENT_MODE=0 ./scripts/scope-check.sh --dry-run --decision-file "${AUTO_DECISION_FILE}" | heavy_job_plan_is_heavy; }; then
+        heavy_job_requeue "${SCRIPT_DIR}/validate-agent.sh"
+    fi
+    # Export only after the restart above, which must see the caller's own mode.
+    export MA_AGENT_MODE=1
+    export MA_AGENT_VALIDATION_FINGERPRINT="${FINGERPRINT}"
 
     if [ "${SELECTED_LANE}" = "full" ]; then
         run_step "lint" "make lint"

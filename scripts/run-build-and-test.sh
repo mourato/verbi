@@ -9,6 +9,8 @@ set -o pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/agent-output.sh
 source "${SCRIPT_DIR}/lib/agent-output.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${SCRIPT_DIR}/lib/heavy-job.sh"
 TEST_PROGRESS_INTERVAL_SEC="${MA_BUILD_TEST_HEARTBEAT_INTERVAL_SEC:-15}"
 
 print_step() {
@@ -102,6 +104,8 @@ run_step() {
 
     return "${exit_code}"
 }
+
+heavy_job_requeue "${SCRIPT_DIR}/run-build-and-test.sh"
 
 ma_agent_prepare_run_dir
 LOG_DIR="${MA_AGENT_RUN_DIR}"

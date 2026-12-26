@@ -12,6 +12,8 @@ TEST_MAPPING_CONFIG="${SCRIPT_DIR}/config/test-target-mapping.conf"
 
 # shellcheck source=scripts/lib/agent-output.sh
 source "${SCRIPT_DIR}/lib/agent-output.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${SCRIPT_DIR}/lib/heavy-job.sh"
 
 AGENT_MODE=0
 BASE_REF=""
@@ -30,7 +32,7 @@ RESULT_PATH=""
 DECISION_FILE=""
 DIFF_RANGE_LABEL="HEAD -> working tree"
 
-TMP_FILES=()
+WORK_DIR=""
 TARGETED_TESTS_RESULT=()
 FULL_RISK_REASONS=()
 CHANGED_FILES_RESULT=()
@@ -71,20 +73,15 @@ Examples:
 USAGE
 }
 
+# Callers use $(new_tmp_file), a subshell, so track one directory, not a list.
 new_tmp_file() {
-    local tmp
-    tmp="$(mktemp /tmp/ma-scope-check.XXXXXX)"
-    TMP_FILES+=("${tmp}")
-    printf '%s\n' "${tmp}"
+    mktemp "${WORK_DIR}/XXXXXX"
 }
 
 cleanup_tmp_files() {
-    local tmp
-    for tmp in "${TMP_FILES[@]+"${TMP_FILES[@]}"}"; do
-        if [ -f "${tmp}" ]; then
-            rm -f "${tmp}"
-        fi
-    done
+    if [ -n "${WORK_DIR}" ]; then
+        rm -rf "${WORK_DIR}"
+    fi
 }
 
 append_line_once() {
@@ -638,6 +635,7 @@ main() {
     local file_path
     local module_name
 
+    WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ma-scope-check.XXXXXX")" || return 1
     trap cleanup_tmp_files EXIT
     cd "${PROJECT_DIR}" || return 1
 
@@ -920,6 +918,10 @@ emit_agent_result() {
 }
 
 parse_args "$@"
+if [ "${DRY_RUN}" -eq 0 ] && heavy_job_must_queue \
+    && (DRY_RUN=1; AGENT_MODE=0; main) 2>/dev/null | heavy_job_plan_is_heavy; then
+    heavy_job_requeue "${SCRIPT_DIR}/scope-check.sh"
+fi
 prepare_agent_logging
 main
 EXIT_CODE=$?

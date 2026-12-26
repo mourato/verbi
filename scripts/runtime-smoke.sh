@@ -14,6 +14,9 @@ APP_NAME='Verbi'
 BUNDLE_ID='com.mourato.verbi.runtime-smoke'
 STARTUP_TIMEOUT="${VERBI_RUNTIME_SMOKE_TIMEOUT:-40}"
 
+# shellcheck source=scripts/lib/heavy-job.sh
+source "$PROJECT_ROOT/scripts/lib/heavy-job.sh"
+
 if [[ "${1:-}" == '--help' || "${1:-}" == '-h' ]]; then
     cat <<'EOF'
 Usage: scripts/runtime-smoke.sh
@@ -70,14 +73,14 @@ defaults write "$BUNDLE_ID" autoStartRecording -bool false
 defaults write "$BUNDLE_ID" showSettingsOnLaunch -bool false
 defaults write "$BUNDLE_ID" recordingIndicatorEnabled -bool false
 
-if ! "$PROJECT_ROOT/scripts/xcodebuild-safe.sh" \
+if ! heavy_job_run_logged "$LOG_PATH" "$PROJECT_ROOT/scripts/xcodebuild-safe.sh" \
     --project "$PROJECT_ROOT/Verbi.xcodeproj" \
     --scheme Verbi \
     --configuration Debug \
     --derived-data "$DERIVED_DATA" \
     --destination 'platform=macOS' \
     --action build \
-    -- APP_BUNDLE_ID="$BUNDLE_ID" >"$LOG_PATH" 2>&1; then
+    -- APP_BUNDLE_ID="$BUNDLE_ID"; then
     fail 'debug build failed'
 fi
 

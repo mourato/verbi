@@ -11,11 +11,15 @@ PACKAGE_DIR="${PROJECT_DIR}/Packages/VerbiCore"
 
 # shellcheck source=scripts/config/test-suites.sh
 source "${SCRIPT_DIR}/config/test-suites.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${SCRIPT_DIR}/lib/heavy-job.sh"
 
 if ! command -v jq >/dev/null 2>&1; then
     echo "Error: jq is required to summarize Swift coverage." >&2
     exit 1
 fi
+
+heavy_job_requeue "${SCRIPT_DIR}/run-critical-coverage.sh"
 
 COVERAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/verbi-critical-coverage.XXXXXX")"
 TEST_LOG="${COVERAGE_ROOT}/test.log"

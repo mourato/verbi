@@ -8,6 +8,8 @@ PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 
 # shellcheck source=scripts/lib/agent-output.sh
 source "${SCRIPT_DIR}/lib/agent-output.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${SCRIPT_DIR}/lib/heavy-job.sh"
 
 AGENT_MODE=0
 MODE="report-only"
@@ -45,6 +47,8 @@ while [[ $# -gt 0 ]]; do
     esac
     shift
 done
+
+heavy_job_requeue "${SCRIPT_DIR}/run-summary-benchmark.sh"
 
 BASELINE_PATH="${PROJECT_ROOT}/Packages/VerbiCore/Tests/VerbiCoreTests/Resources/Benchmarks/summary-benchmark-baseline.v1.json"
 

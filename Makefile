@@ -361,12 +361,7 @@ profile-animation: build
 # Documentation
 docs:
 	@echo -e "$(BLUE)Building DocC documentation...$(NC)"
-	@cd Packages/VerbiCore && \
-		swift package --allow-writing-to-directory "$(PROJECT_DIR)/.agents/docs/api" \
-		generate-documentation \
-		--target VerbiCore \
-		--transform-for-static-hosting \
-		--output-path "$(PROJECT_DIR)/.agents/docs/api"
+	@./scripts/build-docs.sh
 	@echo -e "$(GREEN)✓ Documentation built at .agents/docs/api$(NC)"
 
 docs-preview:

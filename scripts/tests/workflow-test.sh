@@ -18,6 +18,9 @@ _WORKFLOW_TMPDIR="${_WORKFLOW_TMPDIR%/}"
 TMP_ROOT="$(mktemp -d "${_WORKFLOW_TMPDIR}/verbi-workflow-test.XXXXXX")"
 trap 'rm -rf "${TMP_ROOT}"' EXIT
 
+# Fixtures never build, so they must not wait for the machine-wide queue.
+export AGENT_HEAVY_JOB_HELD=1
+
 fail() {
     echo "FAIL: $*" >&2
     exit 1
@@ -37,6 +40,9 @@ assert_not_contains() {
     fi
 }
 
+# Usage: new_fixture [customize_function args...]
+# The function edits the fixture before its baseline commit, so tests that swap
+# a large file never rewrite it in a later commit on main.
 new_fixture() {
     local fixture="${TMP_ROOT}/repo"
     rm -rf "${fixture}"
@@ -50,6 +56,7 @@ new_fixture() {
     cp "${SCRIPT_ROOT}/scripts/validate-agent.sh" "${fixture}/scripts/validate-agent.sh"
     cp "${SCRIPT_ROOT}/scripts/hooks/pre-push" "${fixture}/scripts/hooks-pre-push"
     cp "${SCRIPT_ROOT}/scripts/lib/agent-output.sh" "${fixture}/scripts/lib/agent-output.sh"
+    cp "${SCRIPT_ROOT}/scripts/lib/heavy-job.sh" "${fixture}/scripts/lib/heavy-job.sh"
     cp "${SCRIPT_ROOT}/scripts/config/test-target-mapping.conf" "${fixture}/scripts/config/test-target-mapping.conf"
     cp "${SCRIPT_ROOT}/scripts/tests/workflow-fixture-step.sh" "${fixture}/scripts/tests/workflow-fixture-step.sh"
     chmod +x "${fixture}/scripts/scope-check.sh"
@@ -77,6 +84,10 @@ new_fixture() {
         'guidance-check:' \
         $'\t@./scripts/tests/workflow-fixture-step.sh guidance' \
         > "${fixture}/Makefile"
+
+    if [ "$#" -gt 0 ]; then
+        "$1" "${fixture}" "${@:2}"
+    fi
 
     git -C "${fixture}" init -q
     git -C "${fixture}" branch -M main
@@ -770,15 +781,12 @@ fi
 exit 0
 EOF
     chmod +x "${fixture}/scripts/scope-check.sh"
-    git -C "${fixture}" add -A
-    git -C "${fixture}" commit -qm "scope-check drift hook (${drift_at})"
 }
 
 test_stale_decision_never_caches_evidence() {
     local fixture output log_root
 
-    fixture="$(new_fixture)"
-    install_scope_check_drift "${fixture}" dry-run
+    fixture="$(new_fixture install_scope_check_drift dry-run)"
     log_root="${TMP_ROOT}/stale-decision"
     output="$(validate_output "${fixture}" "${log_root}" --lane fast --no-reuse)"
     assert_contains "${output}" "Cache disabled: Validation inputs changed while the lane was being selected"
@@ -786,8 +794,7 @@ test_stale_decision_never_caches_evidence() {
     assert_contains "${output}" "AGENT_REUSED=0"
     test -z "$(find "${log_root}/validate-agent-index" -name '*.result.json' -print 2>/dev/null)"
 
-    fixture="$(new_fixture)"
-    install_scope_check_drift "${fixture}" execute
+    fixture="$(new_fixture install_scope_check_drift execute)"
     log_root="${TMP_ROOT}/stale-run"
     output="$(cd "${fixture}" && WORKFLOW_USE_REAL_SCOPE_CHECK=1 MA_AGENT_LOG_DIR="${log_root}" ./scripts/validate-agent.sh --lane fast --no-reuse --agent 2>&1)"
     assert_contains "${output}" "Cache disabled: Validation inputs changed while the gate was running"
@@ -891,17 +898,18 @@ test_dirty_checkout_with_base() {
     assert_contains "${output}" "AGENT_STATUS=PASS"
 }
 
+install_real_makefile() {
+    cp "${SCRIPT_ROOT}/Makefile" "$1/Makefile"
+    cp "${SCRIPT_ROOT}/scripts/config/app_identity.sh" "$1/scripts/config/app_identity.sh"
+}
+
 test_make_validate_contract() {
     local fixture output log_root head
 
     # Use the real Makefile so the test proves the repository binding, not a
     # fixture stub: `make validate` must reach validate-agent with --lane auto
     # and forward VALIDATE_BASE.
-    fixture="$(new_fixture)"
-    cp "${SCRIPT_ROOT}/Makefile" "${fixture}/Makefile"
-    cp "${SCRIPT_ROOT}/scripts/config/app_identity.sh" "${fixture}/scripts/config/app_identity.sh"
-    git -C "${fixture}" add Makefile scripts/config/app_identity.sh
-    git -C "${fixture}" commit -qm "real Makefile"
+    fixture="$(new_fixture install_real_makefile)"
     head="$(git -C "${fixture}" rev-parse HEAD)"
     log_root="${TMP_ROOT}/make-validate"
     output="$(cd "${fixture}" && AGENT_LOG_DIR="${log_root}" make validate VALIDATE_BASE="${head}" ARGS="--dry-run" 2>&1)"
@@ -921,6 +929,7 @@ test_xcode_runner_scheme_selection() {
         "${fixture}/Packages/VerbiCore" "${fixture}/bin"
     cp "${SCRIPT_ROOT}/scripts/run-tests-xcode.sh" "${fixture}/scripts/"
     cp "${SCRIPT_ROOT}/scripts/lib/agent-output.sh" "${fixture}/scripts/lib/"
+    cp "${SCRIPT_ROOT}/scripts/lib/heavy-job.sh" "${fixture}/scripts/lib/"
     cp "${SCRIPT_ROOT}/scripts/config/app_identity.sh" "${fixture}/scripts/config/"
     cat > "${fixture}/bin/xcodebuild" <<'STUB'
 #!/bin/bash
@@ -983,5 +992,6 @@ source "${SCRIPT_ROOT}/scripts/tests/scope-classification-test.sh"
 "${SCRIPT_ROOT}/scripts/tests/preview-check-test.sh"
 "${SCRIPT_ROOT}/scripts/tests/localization-check-test.sh"
 "${SCRIPT_ROOT}/scripts/tests/swiftpm-resolution-test.sh"
+"${SCRIPT_ROOT}/scripts/tests/heavy-job-test.sh"
 "${SCRIPT_ROOT}/scripts/tests/agent-artifacts-test.sh"
 echo "WORKFLOW_TEST_STATUS=PASS"

@@ -3,8 +3,10 @@
 set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${PROJECT_ROOT}/scripts/config/app_identity.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${PROJECT_ROOT}/scripts/lib/heavy-job.sh"
 CONFIGURATION=""; CLEAN=0; NO_INTERACTIVE=0; FORCE_TERMINATE=0; SKIP_LAUNCH=0
-CONFIRM_INSTALL=1
+CONFIRM_INSTALL=1; LOCKED_CLEAN_BUILD_LAUNCHER=""
 APPLICATIONS_DIR="${VERBI_APPLICATIONS_DIR:-/Applications}"
 SHUTDOWN_TIMEOUT="${VERBI_SHUTDOWN_TIMEOUT_SECONDS:-15}"; STARTUP_TIMEOUT="${VERBI_STARTUP_TIMEOUT_SECONDS:-15}"
 APP_BUNDLE_IDENTIFIER_RELEASE="$(/usr/bin/plutil -extract technical.bundleIdentifier raw -o - "${PROJECT_ROOT}/Config/AppIdentity.plist" 2>/dev/null || true)"
@@ -74,7 +76,7 @@ pids_for_binary() {
     local expected_binary="$1" pid
     while IFS= read -r pid; do
         [ -n "$pid" ] || continue
-        process_uses_binary "$pid" "$expected_binary" && printf '%s\n' "$pid"
+        if process_uses_binary "$pid" "$expected_binary"; then printf '%s\n' "$pid"; fi
     done < <(app_process_pids)
 }
 
@@ -137,13 +139,26 @@ install_release() {
     fi
     rm -rf "$backup"; echo "Installed and validated ${target}"
 }
+# Stops the app only once the build can start, right before its folder goes away.
+clean_and_build() {
+    local products="$PROJECT_ROOT/.xcode-build/Build/Products" binary="${APP_PRODUCT_NAME}.app/Contents/MacOS/${APP_PRODUCT_NAME}"
+    stop_running_apps "$APP_BUNDLE_IDENTIFIER_DEBUG" "$products/Debug/$binary"
+    stop_running_apps "$APP_BUNDLE_IDENTIFIER_RELEASE" "$products/Release/$binary"
+    rm -rf "$PROJECT_ROOT/.xcode-build"
+    "$PROJECT_ROOT/scripts/run-build.sh" --configuration "$CONFIGURATION"
+}
+# Runs clean_and_build in one lock; launch, signing, and prompts stay outside it.
+queue_clean_build() {
+    if ! heavy_job_must_queue; then clean_and_build; return; fi
+    local args=(--locked-clean-build "$$" --configuration "$CONFIGURATION" --shutdown-timeout "$SHUTDOWN_TIMEOUT")
+    [ "$FORCE_TERMINATE" -eq 0 ] || args+=(--force-terminate)
+    "$HEAVY_JOB_QUEUE" "$PROJECT_ROOT/scripts/build-and-run.sh" "${args[@]}"
+}
 run_selected() {
     local app_bundle="$PROJECT_ROOT/.xcode-build/Build/Products/Debug/${APP_PRODUCT_NAME}.app"
     local app_binary="$app_bundle/Contents/MacOS/${APP_PRODUCT_NAME}"
-    [ "$CLEAN" -eq 1 ] && rm -rf "$PROJECT_ROOT/.xcode-build"
     if [ "$CONFIGURATION" = "Debug" ]; then
-        stop_running_apps "$APP_BUNDLE_IDENTIFIER_DEBUG" "$app_binary"
-        "$PROJECT_ROOT/scripts/run-build.sh" --configuration Debug
+        if [ "$CLEAN" -eq 1 ]; then queue_clean_build; else "$PROJECT_ROOT/scripts/run-build.sh" --configuration Debug; fi
         validate_bundle "$app_bundle" "$APP_BUNDLE_IDENTIFIER_DEBUG" || fail "Debug app bundle failed validation: $app_bundle"
         stop_running_apps "$APP_BUNDLE_IDENTIFIER_DEBUG" "$app_binary"
         open -n "$app_bundle"
@@ -159,7 +174,14 @@ run_selected() {
             source "${PROJECT_ROOT}/scripts/config/release_signing.sh"
             release_signing_mode="$(ma_autodetect_release_signing_mode)"
         fi
-        MA_RELEASE_SIGNING_MODE="$release_signing_mode" "$PROJECT_ROOT/scripts/build-release.sh" --no-interactive
+        local release_args=(--no-interactive)
+        if [ "$CLEAN" -eq 1 ]; then
+            # Check signing first, so a missing identity never closes the app.
+            # shellcheck source=scripts/config/release_signing.sh
+            (MA_RELEASE_SIGNING_MODE="$release_signing_mode"; source "${PROJECT_ROOT}/scripts/config/release_signing.sh"; ma_validate_release_signing_mode && ma_require_release_identity) || exit 1
+            queue_clean_build; release_args+=(--skip-build)
+        fi
+        MA_RELEASE_SIGNING_MODE="$release_signing_mode" "$PROJECT_ROOT/scripts/build-release.sh" "${release_args[@]}"
         install_release
     fi
 }
@@ -167,6 +189,8 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --configuration) [ $# -ge 2 ] || fail "--configuration requires Debug or Release"; CONFIGURATION="$2"; shift 2 ;;
         --clean) CLEAN=1; shift ;;
+        # Internal: the queued half of --clean, started by queue_clean_build.
+        --locked-clean-build) [ $# -ge 2 ] || fail "--locked-clean-build requires a PID"; LOCKED_CLEAN_BUILD_LAUNCHER="$2"; shift 2 ;;
         --no-interactive) NO_INTERACTIVE=1; shift ;;
         --force-terminate) FORCE_TERMINATE=1; shift ;;
         --shutdown-timeout) [ $# -ge 2 ] || fail "--shutdown-timeout requires a value"; SHUTDOWN_TIMEOUT="$2"; shift 2 ;;
@@ -188,6 +212,11 @@ elif [ -z "$CONFIGURATION" ]; then
     printf '%s\n' '1) Debug' '2) Release (default)' '3) Exit'; read -r -p "Choose [1/2/3] [2]: " choice
     case "$choice" in 1) CONFIGURATION=Debug ;; 2|'') CONFIGURATION=Release ;; 3) exit 0 ;; *) fail "invalid choice: $choice" ;; esac
     prompt_clean
+fi
+if [ -n "$LOCKED_CLEAN_BUILD_LAUNCHER" ]; then
+    kill -0 "$LOCKED_CLEAN_BUILD_LAUNCHER" 2>/dev/null || fail "the command that asked for this clean build is gone; nothing was changed"
+    clean_and_build
+    exit 0
 fi
 case "$CONFIGURATION" in Debug) ;; Release) APPLICATIONS_DIR="$(validate_applications_dir "$APPLICATIONS_DIR")" ;; *) fail "configuration must be Debug or Release" ;; esac
 run_selected
