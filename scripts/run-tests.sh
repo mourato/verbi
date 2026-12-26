@@ -17,6 +17,8 @@ XCODEPROJ="${PROJECT_DIR}/${XCODEPROJ_NAME}"
 
 # shellcheck source=scripts/lib/agent-output.sh
 source "${SCRIPT_DIR}/lib/agent-output.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${SCRIPT_DIR}/lib/heavy-job.sh"
 
 # Colors
 RED='\033[0;31m'
@@ -192,6 +194,8 @@ case "${SUITE}" in
         exit 1
         ;;
 esac
+
+heavy_job_requeue "${SCRIPT_DIR}/run-tests.sh"
 
 TEST_ARGS=()
 TARGET_DESCRIPTION="${SUITE} suite"

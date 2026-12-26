@@ -14,6 +14,8 @@ source "${SCRIPT_DIR}/config/app_identity.sh"
 
 # shellcheck source=scripts/lib/agent-output.sh
 source "${SCRIPT_DIR}/lib/agent-output.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${SCRIPT_DIR}/lib/heavy-job.sh"
 # shellcheck source=scripts/config/release_signing.sh
 source "${SCRIPT_DIR}/config/release_signing.sh"
 
@@ -60,6 +62,8 @@ case "${CONFIGURATION}" in
         exit 1
         ;;
 esac
+
+heavy_job_requeue "${SCRIPT_DIR}/run-build.sh"
 
 CONFIG_SLUG="$(echo "${CONFIGURATION}" | tr '[:upper:]' '[:lower:]')"
 

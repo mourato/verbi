@@ -12,6 +12,8 @@ TEST_MAPPING_CONFIG="${SCRIPT_DIR}/config/test-target-mapping.conf"
 
 # shellcheck source=scripts/lib/agent-output.sh
 source "${SCRIPT_DIR}/lib/agent-output.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${SCRIPT_DIR}/lib/heavy-job.sh"
 
 AGENT_MODE=0
 BASE_REF=""
@@ -920,6 +922,10 @@ emit_agent_result() {
 }
 
 parse_args "$@"
+if [ "${DRY_RUN}" -eq 0 ] && heavy_job_must_queue \
+    && (DRY_RUN=1; AGENT_MODE=0; main) 2>/dev/null | heavy_job_plan_is_heavy; then
+    heavy_job_requeue "${SCRIPT_DIR}/scope-check.sh"
+fi
 prepare_agent_logging
 main
 EXIT_CODE=$?

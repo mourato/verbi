@@ -18,6 +18,9 @@ _WORKFLOW_TMPDIR="${_WORKFLOW_TMPDIR%/}"
 TMP_ROOT="$(mktemp -d "${_WORKFLOW_TMPDIR}/verbi-workflow-test.XXXXXX")"
 trap 'rm -rf "${TMP_ROOT}"' EXIT
 
+# Fixtures never build, so they must not wait for the machine-wide queue.
+export AGENT_HEAVY_JOB_HELD=1
+
 fail() {
     echo "FAIL: $*" >&2
     exit 1
@@ -50,6 +53,7 @@ new_fixture() {
     cp "${SCRIPT_ROOT}/scripts/validate-agent.sh" "${fixture}/scripts/validate-agent.sh"
     cp "${SCRIPT_ROOT}/scripts/hooks/pre-push" "${fixture}/scripts/hooks-pre-push"
     cp "${SCRIPT_ROOT}/scripts/lib/agent-output.sh" "${fixture}/scripts/lib/agent-output.sh"
+    cp "${SCRIPT_ROOT}/scripts/lib/heavy-job.sh" "${fixture}/scripts/lib/heavy-job.sh"
     cp "${SCRIPT_ROOT}/scripts/config/test-target-mapping.conf" "${fixture}/scripts/config/test-target-mapping.conf"
     cp "${SCRIPT_ROOT}/scripts/tests/workflow-fixture-step.sh" "${fixture}/scripts/tests/workflow-fixture-step.sh"
     chmod +x "${fixture}/scripts/scope-check.sh"
@@ -921,6 +925,7 @@ test_xcode_runner_scheme_selection() {
         "${fixture}/Packages/VerbiCore" "${fixture}/bin"
     cp "${SCRIPT_ROOT}/scripts/run-tests-xcode.sh" "${fixture}/scripts/"
     cp "${SCRIPT_ROOT}/scripts/lib/agent-output.sh" "${fixture}/scripts/lib/"
+    cp "${SCRIPT_ROOT}/scripts/lib/heavy-job.sh" "${fixture}/scripts/lib/"
     cp "${SCRIPT_ROOT}/scripts/config/app_identity.sh" "${fixture}/scripts/config/"
     cat > "${fixture}/bin/xcodebuild" <<'STUB'
 #!/bin/bash
@@ -983,5 +988,6 @@ source "${SCRIPT_ROOT}/scripts/tests/scope-classification-test.sh"
 "${SCRIPT_ROOT}/scripts/tests/preview-check-test.sh"
 "${SCRIPT_ROOT}/scripts/tests/localization-check-test.sh"
 "${SCRIPT_ROOT}/scripts/tests/swiftpm-resolution-test.sh"
+"${SCRIPT_ROOT}/scripts/tests/heavy-job-test.sh"
 "${SCRIPT_ROOT}/scripts/tests/agent-artifacts-test.sh"
 echo "WORKFLOW_TEST_STATUS=PASS"

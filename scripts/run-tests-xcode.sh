@@ -16,6 +16,8 @@ source "${SCRIPT_DIR}/config/app_identity.sh"
 
 # shellcheck source=scripts/lib/agent-output.sh
 source "${SCRIPT_DIR}/lib/agent-output.sh"
+# shellcheck source=scripts/lib/heavy-job.sh
+source "${SCRIPT_DIR}/lib/heavy-job.sh"
 
 # Colors for user-facing output
 RED='\033[0;31m'
@@ -77,6 +79,8 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+heavy_job_requeue "${SCRIPT_DIR}/run-tests-xcode.sh"
 
 # Enable progress bar for agent mode (after argument parsing)
 ma_agent_progress_enable

@@ -40,6 +40,7 @@ printf "%s\n" \
     > "${FAKE_SWIFT}"
 chmod +x "${FAKE_SWIFT}"
 
+export AGENT_HEAVY_JOB_HELD=1
 export FAKE_SWIFT_LOG
 export PATH="${TMP_ROOT}/bin:${PATH}"
 export MA_SWIFTPM_SCRATCH_PATH="${TMP_ROOT}/scratch"
