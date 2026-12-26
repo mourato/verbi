@@ -18,18 +18,10 @@ jobs:
   build-test:
     name: Build and full tests
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-26
-            xcode: "26.6"
-          - runner: macos-15
-            xcode: "26.3"
-    runs-on: ${{ matrix.runner }}
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
-      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       AGENT_LOG_DIR: ${{ github.workspace }}/.tmp/ci-logs
       MA_XCODE_STRICT_DERIVED_DATA: ${{ github.workspace }}/.xcode-build
     steps:
@@ -68,7 +60,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos-test-logs-${{ matrix.runner }}
+          name: macos-test-logs
           path: ${{ env.AGENT_LOG_DIR }}
           include-hidden-files: true
           if-no-files-found: ignore
