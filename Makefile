@@ -359,16 +359,9 @@ profile-animation: build
 
 
 # Documentation
-HEAVY_JOB = $(wildcard $(or $(AGENT_CONFIG_HOME),$(HOME)/.agents)/scripts/heavy-job.sh)
-
 docs:
 	@echo -e "$(BLUE)Building DocC documentation...$(NC)"
-	@cd Packages/VerbiCore && \
-		$(HEAVY_JOB) swift package --allow-writing-to-directory "$(PROJECT_DIR)/.agents/docs/api" \
-		generate-documentation \
-		--target VerbiCore \
-		--transform-for-static-hosting \
-		--output-path "$(PROJECT_DIR)/.agents/docs/api"
+	@./scripts/build-docs.sh
 	@echo -e "$(GREEN)✓ Documentation built at .agents/docs/api$(NC)"
 
 docs-preview:

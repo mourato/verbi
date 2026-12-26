@@ -26,6 +26,7 @@ heavy_job_run_logged() {
     local log_path="$1"
     shift
     if heavy_job_must_queue; then
+        # shellcheck disable=SC2016 # the inner bash expands these, not this shell
         "${HEAVY_JOB_QUEUE}" bash -c 'log_path="$1"; shift; exec "$@" >"${log_path}" 2>&1' bash "${log_path}" "$@"
     else
         "$@" >"${log_path}" 2>&1
