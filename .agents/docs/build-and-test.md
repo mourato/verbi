@@ -77,6 +77,7 @@ make scope-check ARGS="--committed --base <base> --head <head>"  # Committed ran
 make scope-check ARGS="--committed --empty-base --head <head>"  # Full tree from empty base (--empty-base requires --committed)
 make workflow-test      # Deterministic validation workflow fixtures (no Xcode)
 make test-ci-strict     # Xcode test run without retry/fallback
+make test-ci-isolated   # Overlay and system audio suites through Xcode
 make validate           # Canonical Fast/Full/auto lane (scope-check engine or lint + build-test)
 make arch-check         # Architecture boundary checks (explicit comprehensive path)
 make benchmark-summary  # Summary benchmark report-only (explicit comprehensive path)
@@ -209,6 +210,34 @@ make test-parity
 make test-verbose        # Detailed output
 make test-ci-strict      # Strict xcodebuild parity mode
 ```
+
+## Tests on GitHub
+
+`.github/workflows/macos-tests.yml` runs on the `xcode-27` runner with Xcode
+27.3. The app does not compile with Xcode 26.6, the newest on `macos-26`: the
+compiler fails without a diagnostic in `MeetingReminderCoordinator.swift`.
+
+| Step | Proves |
+| --- | --- |
+| `make build-test` | The Debug app compiles and the Xcode test suite passes, without retry |
+| `make test-ci-isolated` | `AssistantOverlayLifecycleTests` and `AudioSystemTests` pass, reusing that build |
+
+`make test-full` is not added because it runs fewer tests than `make build-test`
+and compiles the package again. The workflow does not need Node: the notes
+editor bundle is committed.
+
+Tests that still need the Mac:
+
+| Test | Reason |
+| --- | --- |
+| `WindowTextRecognizerTests/testRecognizesSyntheticWindowTextWithVision` | Text recognition needs the Neural Engine, which the virtual machine does not have. The workflow skips it by name through `MA_XCODE_SKIP_TESTS`; local runs execute it. |
+| `SystemAudioMuteControllerTests/testMuteToggle` | Changes the volume of the machine. It is skipped everywhere unless `MA_ENABLE_AUDIO_HARDWARE_TESTS=1`. |
+
+The step "List failed and skipped tests" names every failed or skipped test. A
+failed run keeps its logs as an artifact for 3 days.
+
+On a Mac, `make test-ci-isolated` opens windows and captures system audio, so
+macOS can ask for Screen Recording permission.
 
 ## Test Suite Selection Matrix
 

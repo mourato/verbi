@@ -5,7 +5,7 @@
 # with CI/CD pipelines and headless environments.
 # =============================================================================
 
-.PHONY: release-notes release-prepare release-publish release-test help build build-release build-test build-test-strict xcodebuild-safe test test-full test-smoke runtime-smoke test-critical-coverage test-perf test-sensitive test-appkit test-parity test-verbose test-strict test-ci-strict scope-check validate validate-lane validate-lane-command workflow-test benchmark-summary lint test-hygiene lint-report lint-swift lint-fix arch-check preview-check localization-check guidance-check test-hook agent-artifacts-report agent-artifacts-dry-run agent-artifacts-clean clean run run-release build-and-run dmg setup-self-signed-cert setup format docs docs-preview docs-clean profile profile-cpu profile-memory profile-animation
+.PHONY: release-notes release-prepare release-publish release-test help build build-release build-test build-test-strict xcodebuild-safe test test-full test-smoke runtime-smoke test-critical-coverage test-perf test-sensitive test-appkit test-parity test-verbose test-strict test-ci-strict test-ci-isolated scope-check validate validate-lane validate-lane-command workflow-test benchmark-summary lint test-hygiene lint-report lint-swift lint-fix arch-check preview-check localization-check guidance-check test-hook agent-artifacts-report agent-artifacts-dry-run agent-artifacts-clean clean run run-release build-and-run dmg setup-self-signed-cert setup format docs docs-preview docs-clean profile profile-cpu profile-memory profile-animation
 
 # Default target
 .PHONY: bump-version bump-version-test
@@ -34,6 +34,7 @@ help:
 	@echo "  make test-verbose   - Run tests with verbose output"
 	@echo "  make test-strict    - Run tests with strict concurrency checking"
 	@echo "  make test-ci-strict - Run strict xcodebuild parity gate"
+	@echo "  make test-ci-isolated - Run the overlay and system audio suites with xcodebuild (opens windows, captures system audio)"
 	@echo "  make scope-check    - Run scoped validation engine (targeted tests + smart escalation)"
 	@echo "  make validate       - Run the canonical Fast/Full/auto validation lane"
 	@echo "  make workflow-test  - Run deterministic validation workflow fixtures"
@@ -174,6 +175,9 @@ test-strict:
 
 test-ci-strict:
 	@./scripts/run-tests-xcode.sh --strict-xcode
+
+test-ci-isolated:
+	@./scripts/run-tests-xcode.sh --strict-xcode --isolated-suites
 
 scope-check:
 	@./scripts/scope-check.sh $(ARGS)
