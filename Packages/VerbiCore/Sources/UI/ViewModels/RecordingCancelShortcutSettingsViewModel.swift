@@ -6,26 +6,19 @@ import VerbiCoreInfrastructure
 @MainActor
 public final class RecordingCancelShortcutSettingsViewModel: ObservableObject {
     private let settings = AppSettingsStore.shared
-    private var cancellables = Set<AnyCancellable>()
     private var isApplyingShortcutChange = false
 
-    @Published public var cancelRecordingShortcutDefinition: ShortcutDefinition?
+    @Published public var cancelRecordingShortcutDefinition: ShortcutDefinition? {
+        didSet {
+            handleCancelRecordingShortcutDefinitionChange(cancelRecordingShortcutDefinition)
+        }
+    }
+
     @Published public var cancelRecordingShortcutConflictMessage: String?
 
     public init() {
         cancelRecordingShortcutDefinition = settings.cancelRecordingShortcutDefinition
         cancelRecordingShortcutConflictMessage = nil
-        setupBindings()
-    }
-
-    private func setupBindings() {
-        $cancelRecordingShortcutDefinition
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] newValue in
-                self?.handleCancelRecordingShortcutDefinitionChange(newValue)
-            }
-            .store(in: &cancellables)
     }
 
     private func handleCancelRecordingShortcutDefinitionChange(_ newValue: ShortcutDefinition?) {

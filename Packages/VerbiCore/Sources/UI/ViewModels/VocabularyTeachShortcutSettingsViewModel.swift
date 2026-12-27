@@ -6,26 +6,19 @@ import VerbiCoreInfrastructure
 @MainActor
 public final class VocabularyTeachShortcutSettingsViewModel: ObservableObject {
     private let settings = AppSettingsStore.shared
-    private var cancellables = Set<AnyCancellable>()
     private var isApplyingShortcutChange = false
 
-    @Published public var vocabularyTeachShortcutDefinition: ShortcutDefinition?
+    @Published public var vocabularyTeachShortcutDefinition: ShortcutDefinition? {
+        didSet {
+            handleShortcutDefinitionChange(vocabularyTeachShortcutDefinition)
+        }
+    }
+
     @Published public var vocabularyTeachShortcutConflictMessage: String?
 
     public init() {
         vocabularyTeachShortcutDefinition = settings.vocabularyTeachShortcutDefinition
         vocabularyTeachShortcutConflictMessage = nil
-        setupBindings()
-    }
-
-    private func setupBindings() {
-        $vocabularyTeachShortcutDefinition
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] newValue in
-                self?.handleShortcutDefinitionChange(newValue)
-            }
-            .store(in: &cancellables)
     }
 
     private func handleShortcutDefinitionChange(_ newValue: ShortcutDefinition?) {

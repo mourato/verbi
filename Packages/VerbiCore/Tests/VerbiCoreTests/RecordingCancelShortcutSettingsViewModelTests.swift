@@ -15,16 +15,38 @@ final class RecordingCancelShortcutVMTests: XCTestCase {
         settings = nil
     }
 
-    func testValidShortcutPersistsCancelRecordingShortcutDefinition() async {
-        let viewModel = RecordingCancelShortcutSettingsViewModel()
-        let shortcut = ShortcutDefinition(
+    private func drainMainQueue() async {
+        let drained = expectation(description: "main queue drained")
+        OperationQueue.main.addOperation {
+            OperationQueue.main.addOperation {
+                drained.fulfill()
+            }
+        }
+        await fulfillment(of: [drained], timeout: 5)
+    }
+
+    private var validShortcut: ShortcutDefinition {
+        ShortcutDefinition(
             modifiers: [.command, .option],
             primaryKey: .letter("K", keyCode: 0x28),
             trigger: .singleTap,
         )
+    }
+
+    private var fnShortcut: ShortcutDefinition {
+        ShortcutDefinition(
+            modifiers: [.fn, .command],
+            primaryKey: .letter("K", keyCode: 0x28),
+            trigger: .singleTap,
+        )
+    }
+
+    func testValidShortcutPersistsCancelRecordingShortcutDefinition() async {
+        let viewModel = RecordingCancelShortcutSettingsViewModel()
+        let shortcut = validShortcut
 
         viewModel.cancelRecordingShortcutDefinition = shortcut
-        await Task.yield()
+        await drainMainQueue()
 
         XCTAssertEqual(settings.cancelRecordingShortcutDefinition, shortcut)
         XCTAssertNil(viewModel.cancelRecordingShortcutConflictMessage)
@@ -32,18 +54,14 @@ final class RecordingCancelShortcutVMTests: XCTestCase {
 
     func testClearingShortcutRemovesPersistedCancelShortcut() async {
         let viewModel = RecordingCancelShortcutSettingsViewModel()
-        let shortcut = ShortcutDefinition(
-            modifiers: [.command, .option],
-            primaryKey: .letter("K", keyCode: 0x28),
-            trigger: .singleTap,
-        )
+        let shortcut = validShortcut
 
         viewModel.cancelRecordingShortcutDefinition = shortcut
-        await Task.yield()
+        await drainMainQueue()
         XCTAssertEqual(settings.cancelRecordingShortcutDefinition, shortcut)
 
         viewModel.cancelRecordingShortcutDefinition = nil
-        await Task.yield()
+        await drainMainQueue()
 
         XCTAssertNil(settings.cancelRecordingShortcutDefinition)
         XCTAssertNil(viewModel.cancelRecordingShortcutConflictMessage)
@@ -51,14 +69,9 @@ final class RecordingCancelShortcutVMTests: XCTestCase {
 
     func testFnShortcutIsRejectedForGlobalCancelHotkey() async {
         let viewModel = RecordingCancelShortcutSettingsViewModel()
-        let shortcut = ShortcutDefinition(
-            modifiers: [.fn, .command],
-            primaryKey: .letter("K", keyCode: 0x28),
-            trigger: .singleTap,
-        )
 
-        viewModel.cancelRecordingShortcutDefinition = shortcut
-        await Task.yield()
+        viewModel.cancelRecordingShortcutDefinition = fnShortcut
+        await drainMainQueue()
 
         XCTAssertNil(settings.cancelRecordingShortcutDefinition)
         XCTAssertNil(viewModel.cancelRecordingShortcutDefinition)
@@ -66,6 +79,66 @@ final class RecordingCancelShortcutVMTests: XCTestCase {
             viewModel.cancelRecordingShortcutConflictMessage,
             "settings.general.cancel_recording_shortcut_unsupported".localized,
         )
+    }
+
+    func testRefusalRevertsToPreviouslySavedShortcutAndKeepsMessage() async {
+        let viewModel = RecordingCancelShortcutSettingsViewModel()
+
+        viewModel.cancelRecordingShortcutDefinition = validShortcut
+        await drainMainQueue()
+        XCTAssertEqual(settings.cancelRecordingShortcutDefinition, validShortcut)
+
+        viewModel.cancelRecordingShortcutDefinition = fnShortcut
+        await drainMainQueue()
+
+        XCTAssertEqual(settings.cancelRecordingShortcutDefinition, validShortcut)
+        XCTAssertEqual(viewModel.cancelRecordingShortcutDefinition, validShortcut)
+        XCTAssertEqual(
+            viewModel.cancelRecordingShortcutConflictMessage,
+            "settings.general.cancel_recording_shortcut_unsupported".localized,
+        )
+    }
+
+    func testValidShortcutAfterRefusalIsSavedAndClearsMessage() async {
+        let viewModel = RecordingCancelShortcutSettingsViewModel()
+
+        viewModel.cancelRecordingShortcutDefinition = fnShortcut
+        await drainMainQueue()
+        XCTAssertNotNil(viewModel.cancelRecordingShortcutConflictMessage)
+
+        viewModel.cancelRecordingShortcutDefinition = validShortcut
+        await drainMainQueue()
+
+        XCTAssertEqual(settings.cancelRecordingShortcutDefinition, validShortcut)
+        XCTAssertEqual(viewModel.cancelRecordingShortcutDefinition, validShortcut)
+        XCTAssertNil(viewModel.cancelRecordingShortcutConflictMessage)
+    }
+
+    func testValidShortcutChosenImmediatelyAfterRefusalBeforeDrainIsSaved() async {
+        let viewModel = RecordingCancelShortcutSettingsViewModel()
+
+        viewModel.cancelRecordingShortcutDefinition = fnShortcut
+        viewModel.cancelRecordingShortcutDefinition = validShortcut
+        await drainMainQueue()
+
+        XCTAssertEqual(settings.cancelRecordingShortcutDefinition, validShortcut)
+        XCTAssertEqual(viewModel.cancelRecordingShortcutDefinition, validShortcut)
+        XCTAssertNil(viewModel.cancelRecordingShortcutConflictMessage)
+    }
+
+    func testClearingAfterRefusalClearsMessage() async {
+        let viewModel = RecordingCancelShortcutSettingsViewModel()
+
+        viewModel.cancelRecordingShortcutDefinition = fnShortcut
+        await drainMainQueue()
+        XCTAssertNotNil(viewModel.cancelRecordingShortcutConflictMessage)
+
+        viewModel.cancelRecordingShortcutDefinition = nil
+        await drainMainQueue()
+
+        XCTAssertNil(settings.cancelRecordingShortcutDefinition)
+        XCTAssertNil(viewModel.cancelRecordingShortcutDefinition)
+        XCTAssertNil(viewModel.cancelRecordingShortcutConflictMessage)
     }
 
     func testModifierlessFunctionShortcutIsAcceptedForGlobalCancelHotkey() async {
@@ -77,7 +150,7 @@ final class RecordingCancelShortcutVMTests: XCTestCase {
         )
 
         viewModel.cancelRecordingShortcutDefinition = shortcut
-        await Task.yield()
+        await drainMainQueue()
 
         XCTAssertEqual(settings.cancelRecordingShortcutDefinition, shortcut)
         XCTAssertNil(viewModel.cancelRecordingShortcutConflictMessage)
@@ -96,7 +169,7 @@ final class RecordingCancelShortcutVMTests: XCTestCase {
         settings.dictationSelectedPresetKey = .custom
 
         viewModel.cancelRecordingShortcutDefinition = conflictingShortcut
-        await Task.yield()
+        await drainMainQueue()
 
         XCTAssertNil(settings.cancelRecordingShortcutDefinition)
         XCTAssertNil(viewModel.cancelRecordingShortcutDefinition)

@@ -51,9 +51,85 @@ final class AssistantShortcutSettingsViewModelTests: XCTestCase {
 
         XCTAssertEqual(settings.assistantShortcutDefinition, AppSettingsStore.defaultAssistantShortcutDefinition)
         XCTAssertEqual(
+            viewModel.assistantShortcutDefinition,
+            AppSettingsStore.defaultAssistantShortcutDefinition,
+        )
+        XCTAssertEqual(
             viewModel.assistantModifierConflictMessage,
             "settings.shortcuts.modifier.primary_key_required".localized,
         )
+    }
+
+    func testAssistantRefusalWithNoSavedShortcutKeepsViewModelValueNil() async {
+        settings.assistantShortcutDefinition = nil
+        settings.assistantModifierShortcutGesture = nil
+        let viewModel = AssistantShortcutSettingsViewModel()
+        let enterShortcut = ShortcutDefinition(
+            modifiers: [.command],
+            primaryKey: .symbol("↩", keyCode: 0x24),
+            trigger: .singleTap,
+        )
+
+        viewModel.assistantShortcutDefinition = enterShortcut
+        await Task.yield()
+
+        XCTAssertNil(settings.assistantShortcutDefinition)
+        XCTAssertNil(viewModel.assistantShortcutDefinition)
+        XCTAssertEqual(
+            viewModel.assistantModifierConflictMessage,
+            "settings.shortcuts.modifier.primary_key_required".localized,
+        )
+    }
+
+    func testValidAssistantShortcutAfterRefusalIsSavedAndClearsMessage() async {
+        let viewModel = AssistantShortcutSettingsViewModel()
+        let enterShortcut = ShortcutDefinition(
+            modifiers: [.command],
+            primaryKey: .symbol("↩", keyCode: 0x24),
+            trigger: .singleTap,
+        )
+        let validShortcut = ShortcutDefinition(
+            modifiers: [.command, .option],
+            primaryKey: .letter("K", keyCode: 0x28),
+            trigger: .singleTap,
+        )
+
+        viewModel.assistantShortcutDefinition = enterShortcut
+        await Task.yield()
+        XCTAssertNotNil(viewModel.assistantModifierConflictMessage)
+
+        viewModel.assistantShortcutDefinition = validShortcut
+        await Task.yield()
+
+        XCTAssertEqual(settings.assistantShortcutDefinition, validShortcut)
+        XCTAssertEqual(settings.assistantModifierShortcutGesture, validShortcut.asModifierShortcutGesture)
+        XCTAssertEqual(viewModel.assistantShortcutDefinition, validShortcut)
+        XCTAssertEqual(settings.assistantSelectedPresetKey, .custom)
+        XCTAssertEqual(viewModel.selectedPresetKey, .custom)
+        XCTAssertNil(viewModel.assistantModifierConflictMessage)
+    }
+
+    func testClearingAssistantShortcutAfterRefusalClearsMessage() async {
+        let viewModel = AssistantShortcutSettingsViewModel()
+        let enterShortcut = ShortcutDefinition(
+            modifiers: [.command],
+            primaryKey: .symbol("↩", keyCode: 0x24),
+            trigger: .singleTap,
+        )
+
+        viewModel.assistantShortcutDefinition = enterShortcut
+        await Task.yield()
+        XCTAssertNotNil(viewModel.assistantModifierConflictMessage)
+
+        viewModel.assistantShortcutDefinition = nil
+        await Task.yield()
+
+        XCTAssertNil(settings.assistantShortcutDefinition)
+        XCTAssertNil(settings.assistantModifierShortcutGesture)
+        XCTAssertEqual(settings.assistantSelectedPresetKey, .notSpecified)
+        XCTAssertEqual(viewModel.selectedPresetKey, .notSpecified)
+        XCTAssertNil(viewModel.assistantShortcutDefinition)
+        XCTAssertNil(viewModel.assistantModifierConflictMessage)
     }
 
     func testShortcutCaptureHealthPresentationUpdatesWhenAssistantFallbackIsActive() async {
@@ -101,6 +177,10 @@ final class AssistantShortcutSettingsViewModelTests: XCTestCase {
         await Task.yield()
 
         XCTAssertEqual(settings.assistantShortcutDefinition, AppSettingsStore.defaultAssistantShortcutDefinition)
+        XCTAssertEqual(
+            viewModel.assistantShortcutDefinition,
+            AppSettingsStore.defaultAssistantShortcutDefinition,
+        )
         XCTAssertEqual(
             viewModel.assistantModifierConflictMessage,
             "settings.shortcuts.modifier.conflict".localized(with: integration.name),
