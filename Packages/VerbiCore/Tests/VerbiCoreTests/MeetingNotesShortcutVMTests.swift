@@ -15,18 +15,50 @@ final class MeetingNotesShortcutVMTests: XCTestCase {
         settings = nil
     }
 
-    func testValidShortcutPersistsMeetingNotesShortcutDefinition() async {
-        let viewModel = MeetingNotesShortcutSettingsViewModel()
-        let shortcut = ShortcutDefinition(
+    private func drainMainQueue() async {
+        await MainActor.run {}
+        await MainActor.run {}
+        await MainActor.run {}
+    }
+
+    private var validShortcut: ShortcutDefinition {
+        ShortcutDefinition(
             modifiers: [.control, .option],
             primaryKey: .letter("N", keyCode: 0x2d),
             trigger: .singleTap,
         )
+    }
+
+    private var fnShortcut: ShortcutDefinition {
+        ShortcutDefinition(
+            modifiers: [.fn, .command],
+            primaryKey: .letter("N", keyCode: 0x2d),
+            trigger: .singleTap,
+        )
+    }
+
+    func testValidShortcutPersistsMeetingNotesShortcutDefinition() async {
+        let viewModel = MeetingNotesShortcutSettingsViewModel()
+        let shortcut = validShortcut
 
         viewModel.meetingNotesShortcutDefinition = shortcut
-        await Task.yield()
+        await drainMainQueue()
 
         XCTAssertEqual(settings.meetingNotesShortcutDefinition, shortcut)
+        XCTAssertNil(viewModel.meetingNotesShortcutConflictMessage)
+    }
+
+    func testClearingShortcutRemovesPersistedMeetingNotesShortcut() async {
+        let viewModel = MeetingNotesShortcutSettingsViewModel()
+
+        viewModel.meetingNotesShortcutDefinition = validShortcut
+        await drainMainQueue()
+        XCTAssertEqual(settings.meetingNotesShortcutDefinition, validShortcut)
+
+        viewModel.meetingNotesShortcutDefinition = nil
+        await drainMainQueue()
+
+        XCTAssertNil(settings.meetingNotesShortcutDefinition)
         XCTAssertNil(viewModel.meetingNotesShortcutConflictMessage)
     }
 
@@ -48,22 +80,62 @@ final class MeetingNotesShortcutVMTests: XCTestCase {
 
     func testFnShortcutIsRejectedForMeetingNotesHotkey() async {
         let viewModel = MeetingNotesShortcutSettingsViewModel()
-        let shortcut = ShortcutDefinition(
-            modifiers: [.fn, .command],
-            primaryKey: .letter("N", keyCode: 0x2d),
-            trigger: .singleTap,
-        )
 
-        viewModel.meetingNotesShortcutDefinition = shortcut
-        await Task.yield()
+        viewModel.meetingNotesShortcutDefinition = fnShortcut
+        await drainMainQueue()
 
         XCTAssertEqual(
             settings.meetingNotesShortcutDefinition,
             AppSettingsStore.defaultMeetingNotesShortcutDefinition,
         )
         XCTAssertEqual(
+            viewModel.meetingNotesShortcutDefinition,
+            AppSettingsStore.defaultMeetingNotesShortcutDefinition,
+        )
+        XCTAssertEqual(
             viewModel.meetingNotesShortcutConflictMessage,
             "settings.general.cancel_recording_shortcut_unsupported".localized,
         )
+    }
+
+    func testValidShortcutAfterRefusalIsSavedAndClearsMessage() async {
+        let viewModel = MeetingNotesShortcutSettingsViewModel()
+
+        viewModel.meetingNotesShortcutDefinition = fnShortcut
+        await drainMainQueue()
+        XCTAssertNotNil(viewModel.meetingNotesShortcutConflictMessage)
+
+        viewModel.meetingNotesShortcutDefinition = validShortcut
+        await drainMainQueue()
+
+        XCTAssertEqual(settings.meetingNotesShortcutDefinition, validShortcut)
+        XCTAssertEqual(viewModel.meetingNotesShortcutDefinition, validShortcut)
+        XCTAssertNil(viewModel.meetingNotesShortcutConflictMessage)
+    }
+
+    func testValidShortcutChosenImmediatelyAfterRefusalBeforeDrainIsSaved() async {
+        let viewModel = MeetingNotesShortcutSettingsViewModel()
+
+        viewModel.meetingNotesShortcutDefinition = fnShortcut
+        viewModel.meetingNotesShortcutDefinition = validShortcut
+        await drainMainQueue()
+
+        XCTAssertEqual(settings.meetingNotesShortcutDefinition, validShortcut)
+        XCTAssertEqual(viewModel.meetingNotesShortcutDefinition, validShortcut)
+        XCTAssertNil(viewModel.meetingNotesShortcutConflictMessage)
+    }
+
+    func testClearingAfterRefusalClearsMessage() async {
+        let viewModel = MeetingNotesShortcutSettingsViewModel()
+
+        viewModel.meetingNotesShortcutDefinition = fnShortcut
+        await drainMainQueue()
+        XCTAssertNotNil(viewModel.meetingNotesShortcutConflictMessage)
+
+        viewModel.meetingNotesShortcutDefinition = nil
+        await drainMainQueue()
+
+        XCTAssertNil(settings.meetingNotesShortcutDefinition)
+        XCTAssertNil(viewModel.meetingNotesShortcutConflictMessage)
     }
 }

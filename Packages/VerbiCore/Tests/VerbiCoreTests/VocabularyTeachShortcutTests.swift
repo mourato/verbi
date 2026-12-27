@@ -19,25 +19,121 @@ final class VocabularyTeachShortcutTests: XCTestCase {
         XCTAssertNil(settings.vocabularyTeachShortcutDefinition)
     }
 
-    func testShortcutConflictingWithNotesPanelIsRejected() async {
-        let viewModel = VocabularyTeachShortcutSettingsViewModel()
-        viewModel.vocabularyTeachShortcutDefinition = AppSettingsStore.defaultMeetingNotesShortcutDefinition
-        await Task.yield()
-
-        XCTAssertNil(settings.vocabularyTeachShortcutDefinition)
-        XCTAssertNotNil(viewModel.vocabularyTeachShortcutConflictMessage)
+    private func drainMainQueue() async {
+        await MainActor.run {}
+        await MainActor.run {}
+        await MainActor.run {}
     }
 
-    func testFreeShortcutPersistsAndJoinsConflictBindings() async {
-        let shortcut = ShortcutDefinition(
+    private var validShortcut: ShortcutDefinition {
+        ShortcutDefinition(
             modifiers: [.control, .option],
             primaryKey: .letter("T", keyCode: 0x11),
             trigger: .singleTap
         )
+    }
+
+    private var fnShortcut: ShortcutDefinition {
+        ShortcutDefinition(
+            modifiers: [.fn, .command],
+            primaryKey: .letter("T", keyCode: 0x11),
+            trigger: .singleTap
+        )
+    }
+
+    func testShortcutConflictingWithNotesPanelIsRejected() async {
+        let viewModel = VocabularyTeachShortcutSettingsViewModel()
+        viewModel.vocabularyTeachShortcutDefinition = AppSettingsStore.defaultMeetingNotesShortcutDefinition
+        await drainMainQueue()
+
+        XCTAssertNil(settings.vocabularyTeachShortcutDefinition)
+        XCTAssertNil(viewModel.vocabularyTeachShortcutDefinition)
+        XCTAssertNotNil(viewModel.vocabularyTeachShortcutConflictMessage)
+    }
+
+    func testFnShortcutIsRejectedForVocabularyTeachHotkey() async {
+        let viewModel = VocabularyTeachShortcutSettingsViewModel()
+
+        viewModel.vocabularyTeachShortcutDefinition = fnShortcut
+        await drainMainQueue()
+
+        XCTAssertNil(settings.vocabularyTeachShortcutDefinition)
+        XCTAssertNil(viewModel.vocabularyTeachShortcutDefinition)
+        XCTAssertEqual(
+            viewModel.vocabularyTeachShortcutConflictMessage,
+            "settings.general.cancel_recording_shortcut_unsupported".localized,
+        )
+    }
+
+    func testRefusalRevertsToPreviouslySavedShortcutAndKeepsMessage() async {
+        let viewModel = VocabularyTeachShortcutSettingsViewModel()
+
+        viewModel.vocabularyTeachShortcutDefinition = validShortcut
+        await drainMainQueue()
+        XCTAssertEqual(settings.vocabularyTeachShortcutDefinition, validShortcut)
+
+        viewModel.vocabularyTeachShortcutDefinition = fnShortcut
+        await drainMainQueue()
+
+        XCTAssertEqual(settings.vocabularyTeachShortcutDefinition, validShortcut)
+        XCTAssertEqual(viewModel.vocabularyTeachShortcutDefinition, validShortcut)
+        XCTAssertEqual(
+            viewModel.vocabularyTeachShortcutConflictMessage,
+            "settings.general.cancel_recording_shortcut_unsupported".localized,
+        )
+    }
+
+    func testValidShortcutAfterRefusalIsSavedAndClearsMessage() async {
+        let viewModel = VocabularyTeachShortcutSettingsViewModel()
+
+        viewModel.vocabularyTeachShortcutDefinition = fnShortcut
+        await drainMainQueue()
+        XCTAssertNotNil(viewModel.vocabularyTeachShortcutConflictMessage)
+
+        viewModel.vocabularyTeachShortcutDefinition = validShortcut
+        await drainMainQueue()
+
+        XCTAssertEqual(settings.vocabularyTeachShortcutDefinition, validShortcut)
+        XCTAssertEqual(viewModel.vocabularyTeachShortcutDefinition, validShortcut)
+        XCTAssertNil(viewModel.vocabularyTeachShortcutConflictMessage)
+    }
+
+    func testValidShortcutChosenImmediatelyAfterRefusalBeforeDrainIsSaved() async {
+        let viewModel = VocabularyTeachShortcutSettingsViewModel()
+
+        viewModel.vocabularyTeachShortcutDefinition = fnShortcut
+        viewModel.vocabularyTeachShortcutDefinition = validShortcut
+        await drainMainQueue()
+
+        XCTAssertEqual(settings.vocabularyTeachShortcutDefinition, validShortcut)
+        XCTAssertEqual(viewModel.vocabularyTeachShortcutDefinition, validShortcut)
+        XCTAssertNil(viewModel.vocabularyTeachShortcutConflictMessage)
+    }
+
+    func testClearingAfterRefusalClearsMessage() async {
+        let viewModel = VocabularyTeachShortcutSettingsViewModel()
+
+        viewModel.vocabularyTeachShortcutDefinition = validShortcut
+        await drainMainQueue()
+
+        viewModel.vocabularyTeachShortcutDefinition = fnShortcut
+        await drainMainQueue()
+        XCTAssertNotNil(viewModel.vocabularyTeachShortcutConflictMessage)
+
+        viewModel.vocabularyTeachShortcutDefinition = nil
+        await drainMainQueue()
+
+        XCTAssertNil(settings.vocabularyTeachShortcutDefinition)
+        XCTAssertNil(viewModel.vocabularyTeachShortcutDefinition)
+        XCTAssertNil(viewModel.vocabularyTeachShortcutConflictMessage)
+    }
+
+    func testFreeShortcutPersistsAndJoinsConflictBindings() async {
+        let shortcut = validShortcut
         let viewModel = VocabularyTeachShortcutSettingsViewModel()
 
         viewModel.vocabularyTeachShortcutDefinition = shortcut
-        await Task.yield()
+        await drainMainQueue()
 
         XCTAssertEqual(settings.vocabularyTeachShortcutDefinition, shortcut)
         XCTAssertNil(viewModel.vocabularyTeachShortcutConflictMessage)
