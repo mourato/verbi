@@ -17,7 +17,12 @@ public final class AssistantShortcutSettingsViewModel: ObservableObject {
 
     @Published public var useEscapeToCancelRecording: Bool
     @Published public var selectedPresetKey: PresetShortcutKey
-    @Published public var assistantShortcutDefinition: ShortcutDefinition?
+    @Published public var assistantShortcutDefinition: ShortcutDefinition? {
+        didSet {
+            handleAssistantShortcutDefinitionChange(assistantShortcutDefinition)
+        }
+    }
+
     @Published public var assistantModifierConflictMessage: String?
     @Published public var isRecordingCustomShortcut: Bool = false
     @Published public var borderColor: AssistantBorderColor
@@ -60,13 +65,6 @@ public final class AssistantShortcutSettingsViewModel: ObservableObject {
             .sink { [weak self] newValue in
                 self?.settings.assistantSelectedPresetKey = newValue
                 self?.isRecordingCustomShortcut = (newValue == .custom)
-            }
-            .store(in: &cancellables)
-
-        $assistantShortcutDefinition
-            .dropFirst()
-            .sink { [weak self] newValue in
-                self?.handleAssistantShortcutDefinitionChange(newValue)
             }
             .store(in: &cancellables)
 
