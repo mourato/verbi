@@ -25,6 +25,9 @@ jobs:
       AGENT_LOG_DIR: ${{ github.workspace }}/.tmp/ci-logs
       # Every step reuses the products of the app build.
       MA_XCODE_STRICT_DERIVED_DATA: ${{ github.workspace }}/.xcode-build
+      # Vision text recognition needs the Neural Engine, which this virtual machine
+      # does not have. Local runs do not set this variable and execute the test.
+      MA_XCODE_SKIP_TESTS: VerbiCoreTests/WindowTextRecognizerTests/testRecognizesSyntheticWindowTextWithVision
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
