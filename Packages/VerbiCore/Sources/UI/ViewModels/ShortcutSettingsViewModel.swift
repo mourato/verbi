@@ -17,9 +17,19 @@ public class ShortcutSettingsViewModel: ObservableObject {
     @Published public var selectedPresetKey: PresetShortcutKey
     @Published public var dictationSelectedPresetKey: PresetShortcutKey
     @Published public var meetingSelectedPresetKey: PresetShortcutKey
-    @Published public var dictationShortcutDefinition: ShortcutDefinition?
+    @Published public var dictationShortcutDefinition: ShortcutDefinition? {
+        didSet {
+            handleDictationShortcutDefinitionChange(dictationShortcutDefinition)
+        }
+    }
+
     @Published public var dictationModifierConflictMessage: String?
-    @Published public var meetingShortcutDefinition: ShortcutDefinition?
+    @Published public var meetingShortcutDefinition: ShortcutDefinition? {
+        didSet {
+            handleMeetingShortcutDefinitionChange(meetingShortcutDefinition)
+        }
+    }
+
     @Published public var meetingModifierConflictMessage: String?
     @Published public private(set) var shortcutCaptureHealthPresentation: ShortcutCaptureHealthPresentation?
     @Published public var testKeysInput: String = ""
@@ -68,20 +78,6 @@ public class ShortcutSettingsViewModel: ObservableObject {
             .dropFirst()
             .sink { [weak self] newValue in
                 self?.settings.meetingSelectedPresetKey = newValue
-            }
-            .store(in: &cancellables)
-
-        $dictationShortcutDefinition
-            .dropFirst()
-            .sink { [weak self] newValue in
-                self?.handleDictationShortcutDefinitionChange(newValue)
-            }
-            .store(in: &cancellables)
-
-        $meetingShortcutDefinition
-            .dropFirst()
-            .sink { [weak self] newValue in
-                self?.handleMeetingShortcutDefinitionChange(newValue)
             }
             .store(in: &cancellables)
 
