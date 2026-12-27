@@ -8,16 +8,17 @@ behavior, persistence formats, or public APIs.
 
 ## Toolchain
 
-Validation uses the supported Xcode 26.6 installation:
+Validation uses Xcode 27.3 (Swift 6.4 compiler) on the Mac and on GitHub:
 
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer AGENT=1 make build
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer AGENT=1 make test-full
 ```
 
-Xcode-beta 27.0 / Swift 6.4 currently fails while linking SwiftSyntax 602.0.0
-with missing symbols and unrelated CoreAudioTypes/SwiftUICore warnings. Do not
-add a product workaround; rerun with the supported `DEVELOPER_DIR` above.
+Xcode 26.6 does not compile the app: the compiler reports "failed to produce
+diagnostic for expression" in `MeetingReminderCoordinator.swift`. The SwiftSyntax
+602.0.0 link failure seen with the Xcode 27.0 beta does not occur with 27.3. Do
+not add a product workaround; rerun with the supported `DEVELOPER_DIR` above.
 
 ## Formatter and lint
 

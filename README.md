@@ -107,7 +107,7 @@ Treat Verbi as a fresh install with on-disk data migration.
 
 This project is CLI-first, with Xcode available for debugging and UI iteration.
 
-Development requires Xcode 26.6 with Swift 6.2, selected Xcode command line tools (`xcode-select -p`), and Homebrew for setup. See the [toolchain baseline](.agents/docs/swift-6-2-agent-baseline.md) before changing Xcode or Swift versions.
+Development requires Xcode 27.3 (Swift 6.4 compiler, Swift 6.2 language settings), selected Xcode command line tools (`xcode-select -p`), and Homebrew for setup. See the [toolchain baseline](.agents/docs/swift-6-2-agent-baseline.md) before changing Xcode or Swift versions.
 
 ```bash
 git clone https://github.com/mourato/verbi.git

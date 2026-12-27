@@ -235,9 +235,10 @@ Tests that still need the Mac:
 
 The job takes about 13 minutes on the runner: 5 for the build and 8 for the
 tests. The wait for a free machine is separate and varied from 4 seconds to 15
-minutes. After 15 minutes without a machine, GitHub cancels the run and the
-check fails with "The job was not acquired by Runner". That says nothing about
-the code: run the job again from the pull request.
+minutes. The check is not required for merging. "Cancelled" after about 15
+minutes in the queue means that GitHub had no machine, with the message "The job
+was not acquired by Runner". It says nothing about the code: run the job again
+from the pull request.
 
 The step "List failed and skipped tests" names every failed or skipped test. A
 failed run keeps its logs as an artifact for 3 days.
