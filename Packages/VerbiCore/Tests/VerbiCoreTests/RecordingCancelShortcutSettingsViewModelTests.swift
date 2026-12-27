@@ -16,9 +16,13 @@ final class RecordingCancelShortcutVMTests: XCTestCase {
     }
 
     private func drainMainQueue() async {
-        await MainActor.run {}
-        await MainActor.run {}
-        await MainActor.run {}
+        let drained = expectation(description: "main queue drained")
+        OperationQueue.main.addOperation {
+            OperationQueue.main.addOperation {
+                drained.fulfill()
+            }
+        }
+        await fulfillment(of: [drained], timeout: 5)
     }
 
     private var validShortcut: ShortcutDefinition {
