@@ -28,8 +28,4 @@ Use for writing or refining Verbi documentation, DocC comments, and code-comment
 
 Reference example: `Packages/VerbiCore/Sources/Domain/Models/CaptureSession.swift`.
 
-## Follows global technical-writing
-
-Human-doc structure, clarity, audience, and revision method come from global `technical-writing`. Keep Verbi DocC conventions and issue-tracking policy.
-
 Related: `../project-standards/SKILL.md`.
