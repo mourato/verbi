@@ -11,7 +11,7 @@ Canonical owner for Verbi risk classification, lane gates, validation commands, 
 
 ## Scope Boundary
 
-Use for lane selection, command choice, hooks, and Git conventions. Delegate lifecycle, review roteiro, merge, and cleanup to global `ship` and `full-ship`.
+Use for lane selection, command choice, hooks, and Git conventions. Delegate lifecycle, review roteiro, merge, and cleanup to global `ship`.
 
 ## When to Use
 
@@ -111,8 +111,8 @@ Fast lane evidence includes scoped checks and the final `make scope-check` resul
 - Use `gh --body-file` for multiline GitHub content and non-interactive Git commands.
 - Stop before rewriting shared history unless the intent is explicit.
 
-## Follows global ship + full-ship
+## Follows global ship
 
-Global `ship` owns the Standard/full implement-validate-review-remediate roteiro; global `full-ship` owns end-to-end merge and cleanup. Delegate merge and PR mechanics there. This skill stays authoritative for the Verbi risk table, lane gates, command names, hooks, and evidence contract above.
+Global `ship` owns the implement-validate-review-remediate cycle as well as end-to-end merge and cleanup. Delegate merge and PR mechanics there. This skill stays authoritative for the Verbi risk table, lane gates, command names, hooks, and evidence contract above.
 
 Related: `../testing-xctest/SKILL.md`, global `thermo-nuclear-code-quality-review` + `.agents/docs/verbi-review-profile.md`.
