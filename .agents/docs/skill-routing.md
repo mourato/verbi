@@ -47,9 +47,9 @@ When inspecting code outside this repository, use this source order:
 
 ## Planning and Review Skills
 
-- Use global `find-opportunities` for read-only codebase surveys, prioritized
-  findings, and roadmap analysis; use global `plan-work` for self-contained
-  implementation plans.
+- Use global `investigate` for read-only codebase surveys, prioritized
+  findings, and roadmap analysis; use global `issues`, section
+  "Writing a plan", for self-contained implementation plans.
 - Every plan must declare an `Execution profile`; reclassify it against the
   live scope before implementation.
 - Use global `thermo-nuclear-code-quality-review` for strict review findings,
@@ -262,16 +262,16 @@ Use `thermo-nuclear-code-quality-review` for review output, semaforo severity, a
 
 ### Reference Projects and Study
 
-**Primary:** global `study-reference-apps` + [docs/agents/reference-apps.md](../../docs/agents/reference-apps.md)
-- Shared reference process and clone policy
+**Primary:** [docs/agents/reference-apps.md](../../docs/agents/reference-apps.md)
+- Reference catalog with per-reference reuse decisions
 - Verbi catalog (VoiceInk, FluidVoice, TypeWhisper, StenoAI)
 - StenoAI is a **strong** UI/UX + same-domain bar (meeting record → note → summary); TypeScript/Electron stack — aesthetic/flow inspiration only; adapt via Apple HIG / SwiftUI–AppKit (`macos-ui`)
 
 **Complementary:** `macos-ui`, `architecture`, `audio-realtime`
 
-**Example:** "Compare dictation mode UX with VoiceInk" → `study-reference-apps` + Verbi catalog
+**Example:** "Compare dictation mode UX with VoiceInk" → Verbi catalog in `docs/agents/reference-apps.md`
 
-**Example:** "Raise meeting-note UX toward StenoAI" → `study-reference-apps` + Verbi catalog, then `macos-ui` for native adaptation
+**Example:** "Raise meeting-note UX toward StenoAI" → Verbi catalog in `docs/agents/reference-apps.md`, then `macos-ui` for native adaptation
 
 ---
 

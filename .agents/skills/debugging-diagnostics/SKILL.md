@@ -29,9 +29,9 @@ Existing repository references: `Packages/VerbiCore/Sources/Common/Logging/Short
 
 Commands: `git log --stat -- <path>`, `git diff -- <path>`, `make scope-check`, `make build`, `./scripts/run-tests.sh --suite dev --test <TestName>`.
 
-## Follows global forensics
+## Follows global investigate
 
-Investigation structure, hypothesis testing, artifact/trace diagnosis, and causal confidence come from global `forensics`. This skill keeps the Verbi logging and telemetry surface.
+Investigation structure, hypothesis testing, artifact/trace diagnosis, and causal confidence come from global `investigate`. This skill keeps the Verbi logging and telemetry surface.
 
 References: [debugging-checklist](assets/debugging-checklist.md), [common-bugs](assets/common-bugs.md), [debugging-tools-guide](references/debugging-tools-guide.md), [performance-profiling](references/performance-profiling.md), [production-debugging](references/production-debugging.md).
 
