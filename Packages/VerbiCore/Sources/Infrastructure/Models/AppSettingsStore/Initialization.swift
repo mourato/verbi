@@ -134,6 +134,7 @@ extension AppSettingsStore {
     }
 
     private static func migrateLegacyUserDefaultsDomainIfNeeded(defaults: UserDefaults = .standard) {
+        guard defaults === UserDefaults.standard else { return }
         guard !defaults.bool(forKey: AppIdentity.userDefaultsDomainMigrationFlag) else {
             return
         }
