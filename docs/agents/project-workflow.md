@@ -1,6 +1,6 @@
 # Project workflow facts
 
-Read before implementation, validation, or delivery. Paths below name repository-root facts; links resolve from this document. Shared project conventions (UI contract, reference apps, lint baseline, `validate-lane`, pre-commit hook) live in `${AGENT_CONFIG_HOME:-$HOME/.agents}/core/policies/project-context.md`.
+Read before implementation, validation, or delivery. Paths below name repository-root facts; links resolve from this document. Shared project conventions (UI contract, reference apps, lint baseline, `validate-lane`, pre-commit hook) live in `${AGENT_CONFIG_HOME:-$HOME/.agents}/core/standards/project-docs.md`, section "Shared project conventions".
 
 ## Identity and Purpose
 
