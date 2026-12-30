@@ -141,24 +141,41 @@ extension AppSettingsStore {
 
         let currentDomainName = Bundle.main.bundleIdentifier ?? AppIdentity.bundleIdentifier
         var currentDomain = defaults.persistentDomain(forName: currentDomainName) ?? [:]
-        var didMerge = false
 
-        for legacyDomainName in AppIdentity.legacyUserDefaultsDomains {
-            guard let legacyDomain = defaults.persistentDomain(forName: legacyDomainName),
-                  !legacyDomain.isEmpty
-            else {
-                continue
-            }
-            for (key, value) in legacyDomain where currentDomain[key] == nil {
-                currentDomain[key] = value
-                didMerge = true
-            }
-        }
-
-        if didMerge {
+        if mergeLegacyDomains(into: &currentDomain, defaults: defaults) {
             defaults.setPersistentDomain(currentDomain, forName: currentDomainName)
         }
         defaults.set(true, forKey: AppIdentity.userDefaultsDomainMigrationFlag)
+    }
+
+    private static func mergeLegacyDomains(into currentDomain: inout [String: Any], defaults: UserDefaults) -> Bool {
+        var didMerge = false
+        for legacyDomainName in AppIdentity.legacyUserDefaultsDomains
+            where mergeLegacyDomain(legacyDomainName, into: &currentDomain, defaults: defaults)
+        {
+            didMerge = true
+        }
+        return didMerge
+    }
+
+    private static func mergeLegacyDomain(
+        _ legacyDomainName: String,
+        into currentDomain: inout [String: Any],
+        defaults: UserDefaults
+    ) -> Bool {
+        guard let legacyDomain = defaults.persistentDomain(forName: legacyDomainName) else {
+            return false
+        }
+        guard !legacyDomain.isEmpty else {
+            return false
+        }
+
+        var didMerge = false
+        for (key, value) in legacyDomain where currentDomain[key] == nil {
+            currentDomain[key] = value
+            didMerge = true
+        }
+        return didMerge
     }
 
     struct CapabilitySettingsValues {
