@@ -1,3 +1,5 @@
+@testable import VerbiCoreCommon
+@testable import VerbiCoreData
 @testable import VerbiCoreInfrastructure
 @testable import VerbiCoreUI
 import XCTest
@@ -15,19 +17,24 @@ final class SettingsPreviewIsolationTests: XCTestCase {
     }
 
     func testPreviewSettingsInstance_DoesNotTouchStandardPreferences() {
+        let migrationFlagBefore = UserDefaults.standard.object(forKey: AppIdentity.userDefaultsDomainMigrationFlag)
+        let remindersBefore = UserDefaults.standard.object(forKey: AppSettingsStore.Keys.meetingRemindersEnabled)
+        let leadMinutesBefore = UserDefaults.standard.object(forKey: AppSettingsStore.Keys.meetingReminderLeadMinutes)
+        let autoStartBefore = UserDefaults.standard.object(forKey: AppSettingsStore.Keys.autoStartRecording)
+
         let preview = AppSettingsStore.makePreviewInstance()
         XCTAssertFalse(preview === AppSettingsStore.shared)
 
-        let remindersBefore = AppSettingsStore.shared.meetingRemindersEnabled
-        let leadMinutesBefore = AppSettingsStore.shared.meetingReminderLeadMinutes
+        preview.meetingRemindersEnabled = false
+        preview.meetingReminderLeadMinutes = 42
+        preview.meetingDetectionMode = .auto
 
-        preview.meetingRemindersEnabled = !remindersBefore
-        preview.meetingReminderLeadMinutes = leadMinutesBefore == 42 ? 7 : 42
-
-        XCTAssertEqual(AppSettingsStore.shared.meetingRemindersEnabled, remindersBefore)
-        XCTAssertEqual(AppSettingsStore.shared.meetingReminderLeadMinutes, leadMinutesBefore)
-        XCTAssertEqual(preview.meetingRemindersEnabled, !remindersBefore)
-        XCTAssertEqual(preview.meetingReminderLeadMinutes, leadMinutesBefore == 42 ? 7 : 42)
+        assertStandardValue(AppIdentity.userDefaultsDomainMigrationFlag, unchangedFrom: migrationFlagBefore)
+        assertStandardValue(AppSettingsStore.Keys.meetingRemindersEnabled, unchangedFrom: remindersBefore)
+        assertStandardValue(AppSettingsStore.Keys.meetingReminderLeadMinutes, unchangedFrom: leadMinutesBefore)
+        assertStandardValue(AppSettingsStore.Keys.autoStartRecording, unchangedFrom: autoStartBefore)
+        XCTAssertEqual(preview.meetingRemindersEnabled, true)
+        XCTAssertEqual(preview.meetingReminderLeadMinutes, 42)
     }
 
     func testPreviewMetricsViewModel_UsesFictitiousDependencies() async {
@@ -64,5 +71,25 @@ final class SettingsPreviewIsolationTests: XCTestCase {
         XCTAssertEqual(DefaultKeychainProvider().existsTranscriptionAPIKey(for: .openai), realKeyBefore)
         XCTAssertEqual(AppSettingsStore.shared.transcriptionDictationSelection, sharedSelectionBefore)
         XCTAssertEqual(previewSettings.transcriptionDictationSelection.provider, .openai)
+    }
+
+    func testPreviewAwareDefaults_SelectFictitiousServicesOnlyForPreviews() {
+        XCTAssertTrue(MetricsDashboardViewModel.defaultStorage(isPreview: true) is PreviewStorageService)
+        XCTAssertTrue(MetricsDashboardViewModel.defaultStorage(isPreview: false) is FileSystemStorageService)
+        XCTAssertTrue(MetricsDashboardViewModel.defaultCalendarEventService(isPreview: true) is PreviewCalendarEventService)
+        XCTAssertTrue(MetricsDashboardViewModel.defaultCalendarEventService(isPreview: false) is CalendarEventService)
+        XCTAssertTrue(MetricsDashboardViewModel.defaultRecordingService(isPreview: true) is PreviewRecordingService)
+        XCTAssertTrue(MetricsDashboardViewModel.defaultRecordingService(isPreview: false) is RecordingManager)
+        XCTAssertTrue(ServiceSettingsViewModel.defaultKeychainProvider(isPreview: true) is PreviewKeychainProvider)
+        XCTAssertTrue(ServiceSettingsViewModel.defaultKeychainProvider(isPreview: false) is DefaultKeychainProvider)
+    }
+
+    private func assertStandardValue(_ key: String, unchangedFrom before: Any?) {
+        let after = UserDefaults.standard.object(forKey: key)
+        if let before {
+            XCTAssertEqual(after as? NSObject, before as? NSObject)
+        } else {
+            XCTAssertNil(after)
+        }
     }
 }

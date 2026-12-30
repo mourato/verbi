@@ -218,6 +218,7 @@ public enum KeychainManager {
     }
 
     private static func retrieveConsolidatedBlob(account: String = consolidatedAccount) throws -> ConsolidatedAPIKeys? {
+        guard !AppIdentity.isRunningTests, !AppIdentity.isRunningPreviews else { return nil }
         var query = baseQuery(account: account, serviceIdentifier: serviceIdentifier)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -241,6 +242,7 @@ public enum KeychainManager {
     }
 
     private static func storeConsolidatedBlob(_ data: Data) throws {
+        guard !AppIdentity.isRunningTests, !AppIdentity.isRunningPreviews else { return }
         let query = baseQuery(account: consolidatedAccount, serviceIdentifier: serviceIdentifier)
         let updateAttributes: [String: Any] = [
             kSecValueData as String: data
@@ -400,6 +402,7 @@ public enum KeychainManager {
     }
 
     static func retrieve(account: String, serviceIdentifier: String) throws -> String? {
+        guard !AppIdentity.isRunningTests, !AppIdentity.isRunningPreviews else { return nil }
         var query = baseQuery(account: account, serviceIdentifier: serviceIdentifier)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -427,6 +430,7 @@ public enum KeychainManager {
     }
 
     static func delete(account: String, serviceIdentifier: String) throws {
+        guard !AppIdentity.isRunningTests, !AppIdentity.isRunningPreviews else { return }
         let query = baseQuery(account: account, serviceIdentifier: serviceIdentifier)
         let status = SecItemDelete(query as CFDictionary)
 
@@ -440,6 +444,7 @@ public enum KeychainManager {
     }
 
     static func exists(account: String, serviceIdentifier: String) -> Bool {
+        guard !AppIdentity.isRunningTests, !AppIdentity.isRunningPreviews else { return false }
         var query = baseQuery(account: account, serviceIdentifier: serviceIdentifier)
         query[kSecReturnData as String] = false
         let status = SecItemCopyMatching(query as CFDictionary, nil)

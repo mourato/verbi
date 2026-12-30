@@ -30,7 +30,7 @@ public final class ServiceSettingsViewModel: ObservableObject {
     public init(
         transcriptionClient: TranscriptionClient = .shared,
         settings: AppSettingsStore = .shared,
-        keychain: KeychainProvider = PreviewRuntime.isRunning ? PreviewKeychainProvider() : DefaultKeychainProvider()
+        keychain: KeychainProvider = defaultKeychainProvider(isPreview: PreviewRuntime.isRunning)
     ) {
         self.transcriptionClient = transcriptionClient
         self.settings = settings
@@ -115,6 +115,10 @@ public final class ServiceSettingsViewModel: ObservableObject {
             .store(in: &cancellables)
 
         refreshInstalledModelStates()
+    }
+
+    public static func defaultKeychainProvider(isPreview: Bool) -> KeychainProvider {
+        isPreview ? PreviewKeychainProvider() : DefaultKeychainProvider()
     }
 
     public var selectedDictationProvider: VerbiCoreInfrastructure.TranscriptionProvider {

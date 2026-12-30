@@ -90,7 +90,7 @@ extension AppSettingsStore {
     }
 
     static func createInitializationContext(defaults: UserDefaults = .standard) -> InitializationContext {
-        migrateLegacyUserDefaultsDomainIfNeeded()
+        migrateLegacyUserDefaultsDomainIfNeeded(defaults: defaults)
 
         let loadedAIConfiguration = loadAIConfiguration(defaults: defaults)
         let loadedEnhancementsSelection = loadEnhancementsAISelection(defaultingTo: loadedAIConfiguration, defaults: defaults)
