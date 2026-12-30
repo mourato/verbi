@@ -72,7 +72,7 @@ public extension AppSettingsStore {
         if autoStartRecording != auto {
             autoStartRecording = auto
         }
-        UserDefaults.standard.set(reminders, forKey: Keys.meetingRemindersEnabled)
-        UserDefaults.standard.set(auto, forKey: Keys.autoStartRecording)
+        userDefaults.set(reminders, forKey: Keys.meetingRemindersEnabled)
+        userDefaults.set(auto, forKey: Keys.autoStartRecording)
     }
 }

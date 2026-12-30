@@ -35,31 +35,31 @@ public extension AppSettingsStore {
     }
 
     var hasConfiguredMarkdownTargets: Bool {
-        UserDefaults.standard.object(forKey: Keys.markdownTargetBundleIdentifiers) != nil
+        userDefaults.object(forKey: Keys.markdownTargetBundleIdentifiers) != nil
     }
 
     var hasConfiguredDictationAppRules: Bool {
-        UserDefaults.standard.object(forKey: Keys.dictationAppRules) != nil
+        userDefaults.object(forKey: Keys.dictationAppRules) != nil
     }
 
     var hasConfiguredDictationStyles: Bool {
-        UserDefaults.standard.object(forKey: Keys.dictationStyles) != nil
+        userDefaults.object(forKey: Keys.dictationStyles) != nil
     }
 
     var hasConfiguredMarkdownWebTargets: Bool {
-        UserDefaults.standard.object(forKey: Keys.markdownWebTargets) != nil
+        userDefaults.object(forKey: Keys.markdownWebTargets) != nil
     }
 
     var hasConfiguredWebTargetBrowsers: Bool {
-        UserDefaults.standard.object(forKey: Keys.webTargetBrowserBundleIdentifiers) != nil
+        userDefaults.object(forKey: Keys.webTargetBrowserBundleIdentifiers) != nil
     }
 
     var hasConfiguredMonitoredMeetingApps: Bool {
-        UserDefaults.standard.object(forKey: Keys.monitoredMeetingBundleIdentifiers) != nil
+        userDefaults.object(forKey: Keys.monitoredMeetingBundleIdentifiers) != nil
     }
 
     var hasConfiguredWebMeetingTargets: Bool {
-        UserDefaults.standard.object(forKey: Keys.webMeetingTargets) != nil
+        userDefaults.object(forKey: Keys.webMeetingTargets) != nil
     }
 
     var allPrompts: [PostProcessingPrompt] {

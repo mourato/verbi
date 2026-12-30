@@ -15,8 +15,7 @@ extension AppSettingsStore {
         let removeSilenceBeforeProcessing: Bool
     }
 
-    static func loadAudioAndLanguageSettings() -> AudioAndLanguageSettingsValues {
-        let defaults = UserDefaults.standard
+    static func loadAudioAndLanguageSettings(defaults: UserDefaults = .standard) -> AudioAndLanguageSettingsValues {
         let hasRecordingMediaHandlingMode = defaults.object(forKey: Keys.recordingMediaHandlingMode) != nil
         let hasDuckingEnabled = defaults.object(forKey: Keys.audioDuckingEnabled) != nil
         let hasDuckingLevel = defaults.object(forKey: Keys.audioDuckingLevelPercent) != nil
@@ -27,12 +26,14 @@ extension AppSettingsStore {
         if hasRecordingMediaHandlingMode {
             recordingMediaHandlingMode = loadEnum(
                 forKey: Keys.recordingMediaHandlingMode,
-                defaultValue: .none
+                defaultValue: .none,
+                defaults: defaults
             )
             audioDuckingLevelPercent = AppSettingsStore.clampedAudioDuckingLevelPercent(
                 loadInt(
                     forKey: Keys.audioDuckingLevelPercent,
-                    defaultValue: defaultAudioDuckingLevelPercent
+                    defaultValue: defaultAudioDuckingLevelPercent,
+                    defaults: defaults
                 )
             )
             defaults.set(recordingMediaHandlingMode.usesDucking, forKey: Keys.audioDuckingEnabled)
@@ -48,29 +49,32 @@ extension AppSettingsStore {
         } else {
             recordingMediaHandlingMode = loadBoolDefaultIfUnset(
                 forKey: Keys.audioDuckingEnabled,
-                defaultValue: false
+                defaultValue: false,
+                defaults: defaults
             ) ? .duckAudio : .none
             audioDuckingLevelPercent = AppSettingsStore.clampedAudioDuckingLevelPercent(
                 loadInt(
                     forKey: Keys.audioDuckingLevelPercent,
-                    defaultValue: defaultAudioDuckingLevelPercent
+                    defaultValue: defaultAudioDuckingLevelPercent,
+                    defaults: defaults
                 )
             )
             defaults.set(recordingMediaHandlingMode.rawValue, forKey: Keys.recordingMediaHandlingMode)
         }
 
         return AudioAndLanguageSettingsValues(
-            selectedLanguage: loadEnum(forKey: Keys.selectedLanguage, defaultValue: .system),
-            audioDevicePriority: UserDefaults.standard.stringArray(forKey: Keys.audioDevicePriority) ?? [],
-            useSystemDefaultInput: loadBoolDefaultIfUnset(forKey: Keys.useSystemDefaultInput, defaultValue: true),
-            microphoneWhenChargingUID: UserDefaults.standard.string(forKey: Keys.microphoneWhenChargingUID),
-            microphoneOnBatteryUID: UserDefaults.standard.string(forKey: Keys.microphoneOnBatteryUID),
+            selectedLanguage: loadEnum(forKey: Keys.selectedLanguage, defaultValue: .system, defaults: defaults),
+            audioDevicePriority: defaults.stringArray(forKey: Keys.audioDevicePriority) ?? [],
+            useSystemDefaultInput: loadBoolDefaultIfUnset(forKey: Keys.useSystemDefaultInput, defaultValue: true, defaults: defaults),
+            microphoneWhenChargingUID: defaults.string(forKey: Keys.microphoneWhenChargingUID),
+            microphoneOnBatteryUID: defaults.string(forKey: Keys.microphoneOnBatteryUID),
             recordingMediaHandlingMode: recordingMediaHandlingMode,
             audioDuckingLevelPercent: audioDuckingLevelPercent,
-            autoIncreaseMicrophoneVolume: UserDefaults.standard.bool(forKey: Keys.autoIncreaseMicrophoneVolume),
+            autoIncreaseMicrophoneVolume: defaults.bool(forKey: Keys.autoIncreaseMicrophoneVolume),
             removeSilenceBeforeProcessing: loadBoolDefaultIfUnset(
                 forKey: Keys.removeSilenceBeforeProcessing,
-                defaultValue: false
+                defaultValue: false,
+                defaults: defaults
             )
         )
     }

@@ -159,7 +159,7 @@ final class CalendarEventFilteringAndIgnoreTests: XCTestCase {
         let viewModel = MetricsDashboardViewModel(
             storage: MockStorageService(),
             calendarEventService: calendarService,
-            recordingManager: .shared,
+            recordingManager: RecordingManager.shared,
             settingsStore: settings
         )
 
@@ -191,13 +191,13 @@ final class CalendarEventFilteringAndIgnoreTests: XCTestCase {
                 startDate: Date(),
                 endDate: Date().addingTimeInterval(3_600),
                 attendees: ["Alice", "Bob"],
-            ),
+            )
         ]
 
         let viewModel = MetricsDashboardViewModel(
             storage: MockStorageService(),
             calendarEventService: calendarService,
-            recordingManager: .shared,
+            recordingManager: RecordingManager.shared,
             settingsStore: settings,
         )
 

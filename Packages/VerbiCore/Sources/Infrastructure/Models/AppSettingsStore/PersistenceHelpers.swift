@@ -17,18 +17,18 @@ extension AppSettingsStore {
 
     func save(_ value: some Encodable, forKey key: String) {
         if let data = try? JSONEncoder().encode(value) {
-            UserDefaults.standard.set(data, forKey: key)
+            userDefaults.set(data, forKey: key)
         }
     }
 
     func applyLanguage(_ language: AppLanguage) {
         switch language {
         case .system:
-            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+            userDefaults.removeObject(forKey: "AppleLanguages")
         case .english:
-            UserDefaults.standard.set(["en"], forKey: "AppleLanguages")
+            userDefaults.set(["en"], forKey: "AppleLanguages")
         case .portuguese:
-            UserDefaults.standard.set(["pt"], forKey: "AppleLanguages")
+            userDefaults.set(["pt"], forKey: "AppleLanguages")
         }
     }
 }
@@ -40,12 +40,12 @@ extension AppSettingsStore: DictionaryPersistenceStore {
         let termsData = try encoder.encode(normalizedTerms)
         let rulesData = try encoder.encode(rules)
 
-        UserDefaults.standard.set(termsData, forKey: Keys.vocabularyTerms)
-        UserDefaults.standard.set(rulesData, forKey: Keys.vocabularyReplacementRules)
+        userDefaults.set(termsData, forKey: Keys.vocabularyTerms)
+        userDefaults.set(rulesData, forKey: Keys.vocabularyReplacementRules)
 
-        guard let savedTerms = UserDefaults.standard.data(forKey: Keys.vocabularyTerms),
+        guard let savedTerms = userDefaults.data(forKey: Keys.vocabularyTerms),
               savedTerms == termsData,
-              let savedRules = UserDefaults.standard.data(forKey: Keys.vocabularyReplacementRules),
+              let savedRules = userDefaults.data(forKey: Keys.vocabularyReplacementRules),
               savedRules == rulesData
         else {
             throw DictionaryPersistenceError.saveVerificationFailed

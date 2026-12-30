@@ -33,48 +33,48 @@ public extension AppSettingsStore {
     }
 
     var recordingsDirectory: String {
-        get { UserDefaults.standard.string(forKey: GeneralKeys.recordingsDirectory) ?? "" }
-        set { UserDefaults.standard.set(newValue, forKey: GeneralKeys.recordingsDirectory) }
+        get { userDefaults.string(forKey: GeneralKeys.recordingsDirectory) ?? "" }
+        set { userDefaults.set(newValue, forKey: GeneralKeys.recordingsDirectory) }
     }
 
     var autoStartRecording: Bool {
-        get { UserDefaults.standard.bool(forKey: GeneralKeys.autoStartRecording) }
-        set { UserDefaults.standard.set(newValue, forKey: GeneralKeys.autoStartRecording) }
+        get { userDefaults.bool(forKey: GeneralKeys.autoStartRecording) }
+        set { userDefaults.set(newValue, forKey: GeneralKeys.autoStartRecording) }
     }
 
     var showSettingsOnLaunch: Bool {
-        get { UserDefaults.standard.bool(forKey: GeneralKeys.showSettingsOnLaunch) }
-        set { UserDefaults.standard.set(newValue, forKey: GeneralKeys.showSettingsOnLaunch) }
+        get { userDefaults.bool(forKey: GeneralKeys.showSettingsOnLaunch) }
+        set { userDefaults.set(newValue, forKey: GeneralKeys.showSettingsOnLaunch) }
     }
 
     var isSettingsSidebarVisible: Bool {
         get {
-            if UserDefaults.standard.object(forKey: GeneralKeys.isSettingsSidebarVisible) == nil {
+            if userDefaults.object(forKey: GeneralKeys.isSettingsSidebarVisible) == nil {
                 return true
             }
-            return UserDefaults.standard.bool(forKey: GeneralKeys.isSettingsSidebarVisible)
+            return userDefaults.bool(forKey: GeneralKeys.isSettingsSidebarVisible)
         }
-        set { UserDefaults.standard.set(newValue, forKey: GeneralKeys.isSettingsSidebarVisible) }
+        set { userDefaults.set(newValue, forKey: GeneralKeys.isSettingsSidebarVisible) }
     }
 
     var autoCopyTranscriptionToClipboard: Bool {
         get {
-            if UserDefaults.standard.object(forKey: GeneralKeys.autoCopyTranscriptionToClipboard) == nil {
+            if userDefaults.object(forKey: GeneralKeys.autoCopyTranscriptionToClipboard) == nil {
                 return true
             }
-            return UserDefaults.standard.bool(forKey: GeneralKeys.autoCopyTranscriptionToClipboard)
+            return userDefaults.bool(forKey: GeneralKeys.autoCopyTranscriptionToClipboard)
         }
-        set { UserDefaults.standard.set(newValue, forKey: GeneralKeys.autoCopyTranscriptionToClipboard) }
+        set { userDefaults.set(newValue, forKey: GeneralKeys.autoCopyTranscriptionToClipboard) }
     }
 
     var autoPasteTranscriptionToActiveApp: Bool {
-        get { UserDefaults.standard.bool(forKey: GeneralKeys.autoPasteTranscriptionToActiveApp) }
-        set { UserDefaults.standard.set(newValue, forKey: GeneralKeys.autoPasteTranscriptionToActiveApp) }
+        get { userDefaults.bool(forKey: GeneralKeys.autoPasteTranscriptionToActiveApp) }
+        set { userDefaults.set(newValue, forKey: GeneralKeys.autoPasteTranscriptionToActiveApp) }
     }
 
     var launchAtLogin: Bool {
-        get { UserDefaults.standard.bool(forKey: GeneralKeys.launchAtLogin) }
-        set { UserDefaults.standard.set(newValue, forKey: GeneralKeys.launchAtLogin) }
+        get { userDefaults.bool(forKey: GeneralKeys.launchAtLogin) }
+        set { userDefaults.set(newValue, forKey: GeneralKeys.launchAtLogin) }
     }
 
     enum PostProcessingKeys {

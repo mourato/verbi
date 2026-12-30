@@ -17,7 +17,7 @@ public enum KeychainManager {
     public static func invalidateCache() {
         cacheLock.withLock {
             _consolidatedCache = nil
-            if AppIdentity.isRunningTests {
+            if AppIdentity.isRunningTests || AppIdentity.isRunningPreviews {
                 testingConsolidatedStore = nil
             }
         }
@@ -90,7 +90,7 @@ public enum KeychainManager {
             return cache
         }
 
-        if AppIdentity.isRunningTests {
+        if AppIdentity.isRunningTests || AppIdentity.isRunningPreviews {
             let store = testingConsolidatedStore ?? ConsolidatedAPIKeys()
             testingConsolidatedStore = store
             _consolidatedCache = store
@@ -191,7 +191,7 @@ public enum KeychainManager {
         cacheLock.lock()
         defer { cacheLock.unlock() }
 
-        if AppIdentity.isRunningTests {
+        if AppIdentity.isRunningTests || AppIdentity.isRunningPreviews {
             testingConsolidatedStore = keys
             _consolidatedCache = keys
             return

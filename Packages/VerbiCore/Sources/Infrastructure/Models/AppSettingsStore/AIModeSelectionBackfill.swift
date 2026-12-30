@@ -40,11 +40,11 @@ public extension AppSettingsStore {
         enhancementsProviderSelectedModels = updatedProviderSelectedModels
         enhancementsProviderSelectedModelsByRegistration = updatedProviderSelectedModelsByRegistration
 
-        Self.persistBackfilledProviderRegistrations(enhancementsProviderRegistrations)
-        Self.persistBackfilledEnhancementsSelection(enhancementsAISelection)
-        Self.persistBackfilledDictationSelection(enhancementsDictationAISelection)
-        Self.persistBackfilledProviderModels(enhancementsProviderSelectedModels)
-        Self.persistBackfilledProviderModelsByRegistration(enhancementsProviderSelectedModelsByRegistration)
+        Self.persistBackfilledProviderRegistrations(enhancementsProviderRegistrations, defaults: userDefaults)
+        Self.persistBackfilledEnhancementsSelection(enhancementsAISelection, defaults: userDefaults)
+        Self.persistBackfilledDictationSelection(enhancementsDictationAISelection, defaults: userDefaults)
+        Self.persistBackfilledProviderModels(enhancementsProviderSelectedModels, defaults: userDefaults)
+        Self.persistBackfilledProviderModelsByRegistration(enhancementsProviderSelectedModelsByRegistration, defaults: userDefaults)
     }
 
     func setEnhancementsProviderSelectedModel(_ model: String, for provider: LLMProvider) {
@@ -83,29 +83,29 @@ private extension AppSettingsStore {
     static let enhancementsProviderRegistrationsStorageKey = "enhancementsProviderRegistrations"
     static let enhancementsProviderModelsByRegistrationStorageKey = "enhancementsProviderSelectedModelsByRegistration"
 
-    static func persistBackfilledEnhancementsSelection(_ selection: EnhancementsAISelection) {
+    static func persistBackfilledEnhancementsSelection(_ selection: EnhancementsAISelection, defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(selection) else { return }
-        UserDefaults.standard.set(data, forKey: enhancementsSelectionStorageKey)
+        defaults.set(data, forKey: enhancementsSelectionStorageKey)
     }
 
-    static func persistBackfilledDictationSelection(_ selection: EnhancementsAISelection) {
+    static func persistBackfilledDictationSelection(_ selection: EnhancementsAISelection, defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(selection) else { return }
-        UserDefaults.standard.set(data, forKey: enhancementsDictationSelectionStorageKey)
+        defaults.set(data, forKey: enhancementsDictationSelectionStorageKey)
     }
 
-    static func persistBackfilledProviderModels(_ models: [String: String]) {
+    static func persistBackfilledProviderModels(_ models: [String: String], defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(models) else { return }
-        UserDefaults.standard.set(data, forKey: enhancementsProviderModelsStorageKey)
+        defaults.set(data, forKey: enhancementsProviderModelsStorageKey)
     }
 
-    static func persistBackfilledProviderRegistrations(_ registrations: [EnhancementsProviderRegistration]) {
+    static func persistBackfilledProviderRegistrations(_ registrations: [EnhancementsProviderRegistration], defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(registrations) else { return }
-        UserDefaults.standard.set(data, forKey: enhancementsProviderRegistrationsStorageKey)
+        defaults.set(data, forKey: enhancementsProviderRegistrationsStorageKey)
     }
 
-    static func persistBackfilledProviderModelsByRegistration(_ models: [String: String]) {
+    static func persistBackfilledProviderModelsByRegistration(_ models: [String: String], defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(models) else { return }
-        UserDefaults.standard.set(data, forKey: enhancementsProviderModelsByRegistrationStorageKey)
+        defaults.set(data, forKey: enhancementsProviderModelsByRegistrationStorageKey)
     }
 
     private static func backfilledEnhancementsSelection(

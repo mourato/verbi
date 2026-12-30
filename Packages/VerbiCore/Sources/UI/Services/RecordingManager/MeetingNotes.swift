@@ -42,7 +42,7 @@ extension RecordingManager {
         updateMeetingNotes(MeetingNotesContent(plainText: text))
     }
 
-    func loadCalendarEventNotesContent(for eventIdentifier: String) -> MeetingNotesContent {
+    public func loadCalendarEventNotesContent(for eventIdentifier: String) -> MeetingNotesContent {
         guard let normalizedIdentifier = normalizedCalendarEventIdentifier(eventIdentifier) else {
             return .empty
         }
@@ -61,7 +61,7 @@ extension RecordingManager {
         loadCalendarEventNotesContent(for: eventIdentifier).plainText
     }
 
-    func updateCalendarEventNotes(_ content: MeetingNotesContent, for eventIdentifier: String) {
+    public func updateCalendarEventNotes(_ content: MeetingNotesContent, for eventIdentifier: String) {
         guard let normalizedIdentifier = normalizedCalendarEventIdentifier(eventIdentifier) else {
             return
         }

@@ -30,7 +30,7 @@ public final class ServiceSettingsViewModel: ObservableObject {
     public init(
         transcriptionClient: TranscriptionClient = .shared,
         settings: AppSettingsStore = .shared,
-        keychain: KeychainProvider = DefaultKeychainProvider()
+        keychain: KeychainProvider = PreviewRuntime.isRunning ? PreviewKeychainProvider() : DefaultKeychainProvider()
     ) {
         self.transcriptionClient = transcriptionClient
         self.settings = settings

@@ -47,7 +47,7 @@ public final class MetricsDashboardViewModel: ObservableObject {
 
     private let storage: StorageService
     private let calendarEventService: any CalendarEventServiceProtocol
-    private let recordingManager: RecordingManager
+    private let recordingManager: any MetricsRecordingServiceProtocol
     private let settingsStore: AppSettingsStore
     private let logger = Logger(subsystem: AppIdentity.logSubsystem, category: "MetricsDashboardViewModel")
     private var allMetadata: [TranscriptionMetadata] = []
@@ -58,9 +58,9 @@ public final class MetricsDashboardViewModel: ObservableObject {
     private static let DEFAULT_BASELINE_WPM: Double = 35
 
     public init(
-        storage: StorageService = FileSystemStorageService.shared,
-        calendarEventService: any CalendarEventServiceProtocol = CalendarEventService.shared,
-        recordingManager: RecordingManager = .shared,
+        storage: StorageService = PreviewRuntime.isRunning ? PreviewStorageService.preview : FileSystemStorageService.shared,
+        calendarEventService: any CalendarEventServiceProtocol = PreviewRuntime.isRunning ? PreviewCalendarEventService.preview : CalendarEventService.shared,
+        recordingManager: any MetricsRecordingServiceProtocol = PreviewRuntime.isRunning ? PreviewRecordingService.preview : RecordingManager.shared,
         settingsStore: AppSettingsStore = .shared
     ) {
         self.storage = storage

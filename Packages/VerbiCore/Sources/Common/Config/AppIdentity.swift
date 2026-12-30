@@ -8,6 +8,8 @@ public enum AppIdentity {
     public static let isRunningTests =
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
         NSClassFromString("XCTestCase") != nil
+    public static let isRunningPreviews =
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
 
     public static let settingsToolbarIdentifier = AppIdentityValues.settingsToolbarIdentifier
     public static let settingsWindowAutosaveName = AppIdentityValues.settingsWindowAutosaveName
