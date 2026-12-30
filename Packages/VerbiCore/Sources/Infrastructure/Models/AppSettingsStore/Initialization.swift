@@ -38,39 +38,38 @@ extension AppSettingsStore {
         let hasCompletedOnboarding: Bool
     }
 
-    static func loadInitializationValues() -> InitializationValues {
-        let context = createInitializationContext()
-        let ai = loadAIConfigurationValues(from: context)
-        let postProcessing = loadPostProcessingSettings()
-        let capabilities = loadCapabilitySettings()
-        let audio = loadAudioAndLanguageSettings()
+    static func loadInitializationValues(defaults: UserDefaults = .standard) -> InitializationValues {
+        let context = createInitializationContext(defaults: defaults)
+        let ai = loadAIConfigurationValues(from: context, defaults: defaults)
+        let postProcessing = loadPostProcessingSettings(defaults: defaults)
+        let capabilities = loadCapabilitySettings(defaults: defaults)
+        let audio = loadAudioAndLanguageSettings(defaults: defaults)
         let smartSpacingAndCapitalizationEnabled = loadBoolDefaultIfUnset(
-            forKey: Keys.smartSpacingAndCapitalizationEnabled, defaultValue: true
+            forKey: Keys.smartSpacingAndCapitalizationEnabled, defaultValue: true, defaults: defaults
         )
         let smartParagraphsEnabled = loadBoolDefaultIfUnset(
-            forKey: Keys.smartParagraphsEnabled, defaultValue: true
+            forKey: Keys.smartParagraphsEnabled, defaultValue: true, defaults: defaults
         )
-        let shortcuts = loadShortcutActivationSettings()
-        let gestures = loadModifierShortcutGestures()
-        let assistant = loadAssistantSettings(from: context)
-        let meeting = loadMeetingSummarySettings()
-        let contextAwareness = loadContextAwarenessSettings(from: context)
+        let shortcuts = loadShortcutActivationSettings(defaults: defaults)
+        let gestures = loadModifierShortcutGestures(defaults: defaults)
+        let assistant = loadAssistantSettings(from: context, defaults: defaults)
+        let meeting = loadMeetingSummarySettings(defaults: defaults)
+        let contextAwareness = loadContextAwarenessSettings(from: context, defaults: defaults)
         let dictation = loadDictationRulesAndWebTargets(
             contextAwareness: contextAwareness,
             dictationSelection: ai.enhancementsDictationAISelection,
             transcriptionSelection: ai.transcriptionDictationSelection,
             inputLanguageCode: postProcessing.transcriptionInputLanguageHint.languageCode,
             textHandlingPolicy: DictationTextHandlingPolicy(
-                autoCopyToClipboard: UserDefaults.standard.object(forKey: "autoCopyTranscriptionToClipboard") == nil
-                    ? true : UserDefaults.standard.bool(forKey: "autoCopyTranscriptionToClipboard"),
-                autoPasteToActiveApp: UserDefaults.standard.bool(forKey: "autoPasteTranscriptionToActiveApp"),
+                autoCopyToClipboard: defaults.object(forKey: "autoCopyTranscriptionToClipboard") == nil
+                    ? true : defaults.bool(forKey: "autoCopyTranscriptionToClipboard"),
+                autoPasteToActiveApp: defaults.bool(forKey: "autoPasteTranscriptionToActiveApp"),
                 smartSpacingAndCapitalization: smartSpacingAndCapitalizationEnabled,
                 smartParagraphs: smartParagraphsEnabled
-            )
+            ),
+            defaults: defaults
         )
-        let ui = loadUIAndIndicatorSettings()
-        let defaults = UserDefaults.standard
-
+        let ui = loadUIAndIndicatorSettings(defaults: defaults)
         return InitializationValues(
             context: context,
             ai: ai,
@@ -90,32 +89,35 @@ extension AppSettingsStore {
         )
     }
 
-    static func createInitializationContext() -> InitializationContext {
-        migrateLegacyUserDefaultsDomainIfNeeded()
+    static func createInitializationContext(defaults: UserDefaults = .standard) -> InitializationContext {
+        migrateLegacyUserDefaultsDomainIfNeeded(defaults: defaults)
 
-        let loadedAIConfiguration = loadAIConfiguration()
-        let loadedEnhancementsSelection = loadEnhancementsAISelection(defaultingTo: loadedAIConfiguration)
-        let loadedDictationSelection = loadEnhancementsDictationAISelection(defaultingTo: loadedEnhancementsSelection)
+        let loadedAIConfiguration = loadAIConfiguration(defaults: defaults)
+        let loadedEnhancementsSelection = loadEnhancementsAISelection(defaultingTo: loadedAIConfiguration, defaults: defaults)
+        let loadedDictationSelection = loadEnhancementsDictationAISelection(defaultingTo: loadedEnhancementsSelection, defaults: defaults)
         let loadedAssistantShortcutDefinition = loadDecoded(
             ShortcutDefinition.self,
-            forKey: Keys.assistantShortcutDefinition
+            forKey: Keys.assistantShortcutDefinition,
+            defaults: defaults
         )
         let loadedDictationShortcutDefinition = loadDecoded(
             ShortcutDefinition.self,
-            forKey: Keys.dictationShortcutDefinition
+            forKey: Keys.dictationShortcutDefinition,
+            defaults: defaults
         )
         let loadedMeetingShortcutDefinition = loadDecoded(
             ShortcutDefinition.self,
-            forKey: Keys.meetingShortcutDefinition
+            forKey: Keys.meetingShortcutDefinition,
+            defaults: defaults
         )
 
-        let loadedIntegrations = loadDecoded([AssistantIntegrationConfig].self, forKey: Keys.assistantIntegrations)
-        let loadedContextAwarenessEnabled = UserDefaults.standard.bool(forKey: Keys.contextAwarenessEnabled)
+        let loadedIntegrations = loadDecoded([AssistantIntegrationConfig].self, forKey: Keys.assistantIntegrations, defaults: defaults)
+        let loadedContextAwarenessEnabled = defaults.bool(forKey: Keys.contextAwarenessEnabled)
 
-        let hasPersistedMarkdownWebTargets = UserDefaults.standard.object(forKey: Keys.markdownWebTargets) != nil
-        let hasPersistedWebMeetingTargets = UserDefaults.standard.object(forKey: Keys.webMeetingTargets) != nil
+        let hasPersistedMarkdownWebTargets = defaults.object(forKey: Keys.markdownWebTargets) != nil
+        let hasPersistedWebMeetingTargets = defaults.object(forKey: Keys.webMeetingTargets) != nil
         let hasPersistedLegacyPerTargetBrowsers = hasPersistedMarkdownWebTargets || hasPersistedWebMeetingTargets
-        let hasGlobalBrowserSetting = UserDefaults.standard.object(forKey: Keys.webTargetBrowserBundleIdentifiers) != nil
+        let hasGlobalBrowserSetting = defaults.object(forKey: Keys.webTargetBrowserBundleIdentifiers) != nil
 
         return InitializationContext(
             loadedAIConfiguration: loadedAIConfiguration,
@@ -131,32 +133,49 @@ extension AppSettingsStore {
         )
     }
 
-    private static func migrateLegacyUserDefaultsDomainIfNeeded() {
-        let defaults = UserDefaults.standard
+    private static func migrateLegacyUserDefaultsDomainIfNeeded(defaults: UserDefaults = .standard) {
+        guard defaults === UserDefaults.standard else { return }
         guard !defaults.bool(forKey: AppIdentity.userDefaultsDomainMigrationFlag) else {
             return
         }
 
         let currentDomainName = Bundle.main.bundleIdentifier ?? AppIdentity.bundleIdentifier
         var currentDomain = defaults.persistentDomain(forName: currentDomainName) ?? [:]
-        var didMerge = false
 
-        for legacyDomainName in AppIdentity.legacyUserDefaultsDomains {
-            guard let legacyDomain = defaults.persistentDomain(forName: legacyDomainName),
-                  !legacyDomain.isEmpty
-            else {
-                continue
-            }
-            for (key, value) in legacyDomain where currentDomain[key] == nil {
-                currentDomain[key] = value
-                didMerge = true
-            }
-        }
-
-        if didMerge {
+        if mergeLegacyDomains(into: &currentDomain, defaults: defaults) {
             defaults.setPersistentDomain(currentDomain, forName: currentDomainName)
         }
         defaults.set(true, forKey: AppIdentity.userDefaultsDomainMigrationFlag)
+    }
+
+    private static func mergeLegacyDomains(into currentDomain: inout [String: Any], defaults: UserDefaults) -> Bool {
+        var didMerge = false
+        for legacyDomainName in AppIdentity.legacyUserDefaultsDomains
+            where mergeLegacyDomain(legacyDomainName, into: &currentDomain, defaults: defaults)
+        {
+            didMerge = true
+        }
+        return didMerge
+    }
+
+    private static func mergeLegacyDomain(
+        _ legacyDomainName: String,
+        into currentDomain: inout [String: Any],
+        defaults: UserDefaults
+    ) -> Bool {
+        guard let legacyDomain = defaults.persistentDomain(forName: legacyDomainName) else {
+            return false
+        }
+        guard !legacyDomain.isEmpty else {
+            return false
+        }
+
+        var didMerge = false
+        for (key, value) in legacyDomain where currentDomain[key] == nil {
+            currentDomain[key] = value
+            didMerge = true
+        }
+        return didMerge
     }
 
     struct CapabilitySettingsValues {
@@ -165,22 +184,25 @@ extension AppSettingsStore {
         let isAssistantIntegrationsEnabled: Bool
     }
 
-    static func loadCapabilitySettings() -> CapabilitySettingsValues {
+    static func loadCapabilitySettings(defaults: UserDefaults = .standard) -> CapabilitySettingsValues {
         CapabilitySettingsValues(
             isMeetingTranscriptionEnabled: loadCapabilityToggle(
                 forKey: Keys.isMeetingTranscriptionEnabled,
                 defaultForNewInstall: false,
-                defaultForExistingInstall: true
+                defaultForExistingInstall: true,
+                defaults: defaults
             ),
             isAssistantEnabled: loadCapabilityToggle(
                 forKey: Keys.isAssistantEnabled,
                 defaultForNewInstall: false,
-                defaultForExistingInstall: true
+                defaultForExistingInstall: true,
+                defaults: defaults
             ),
             isAssistantIntegrationsEnabled: loadCapabilityToggle(
                 forKey: Keys.isAssistantIntegrationsEnabled,
                 defaultForNewInstall: false,
-                defaultForExistingInstall: true
+                defaultForExistingInstall: true,
+                defaults: defaults
             )
         )
     }
@@ -196,25 +218,25 @@ extension AppSettingsStore {
         let assistantRaycastDeepLink: String
     }
 
-    static func loadAssistantSettings(from context: InitializationContext) -> AssistantSettingsValues {
-        let rawAssistantActivation = UserDefaults.standard.string(forKey: Keys.assistantShortcutActivationMode)
+    static func loadAssistantSettings(from context: InitializationContext, defaults: UserDefaults = .standard) -> AssistantSettingsValues {
+        let rawAssistantActivation = defaults.string(forKey: Keys.assistantShortcutActivationMode)
         let activationMode = rawAssistantActivation
             .flatMap { ShortcutActivationMode(rawValue: $0) } ?? .holdOrToggle
 
-        let rawAssistantPresetKey = UserDefaults.standard.string(forKey: Keys.assistantSelectedPresetKey)
+        let rawAssistantPresetKey = defaults.string(forKey: Keys.assistantSelectedPresetKey)
         let presetKey = rawAssistantPresetKey.flatMap { PresetShortcutKey(rawValue: $0) } ?? .custom
 
-        let rawSelectedIntegrationId = UserDefaults.standard.string(forKey: Keys.assistantSelectedIntegrationId)
+        let rawSelectedIntegrationId = defaults.string(forKey: Keys.assistantSelectedIntegrationId)
 
         return AssistantSettingsValues(
             assistantShortcutActivationMode: activationMode,
-            assistantUseEscapeToCancelRecording: UserDefaults.standard.bool(forKey: Keys.assistantUseEscapeToCancelRecording),
+            assistantUseEscapeToCancelRecording: defaults.bool(forKey: Keys.assistantUseEscapeToCancelRecording),
             assistantUseEnterToStopRecording: false,
             assistantSelectedPresetKey: presetKey,
             assistantIntegrations: context.loadedIntegrations ?? [AssistantIntegrationConfig.defaultRaycast],
             assistantSelectedIntegrationId: rawSelectedIntegrationId.flatMap(UUID.init(uuidString:)),
-            assistantRaycastEnabled: UserDefaults.standard.bool(forKey: Keys.assistantRaycastEnabled),
-            assistantRaycastDeepLink: UserDefaults.standard.string(forKey: Keys.assistantRaycastDeepLink) ?? AssistantIntegrationConfig.defaultRaycastDeepLink
+            assistantRaycastEnabled: defaults.bool(forKey: Keys.assistantRaycastEnabled),
+            assistantRaycastDeepLink: defaults.string(forKey: Keys.assistantRaycastDeepLink) ?? AssistantIntegrationConfig.defaultRaycastDeepLink
         )
     }
 
@@ -255,14 +277,14 @@ extension AppSettingsStore {
         let contextAwarenessExcludedBundleIDs: [String]
     }
 
-    static func loadContextAwarenessSettings(from context: InitializationContext) -> ContextAwarenessSettingsValues {
+    static func loadContextAwarenessSettings(from context: InitializationContext, defaults: UserDefaults = .standard) -> ContextAwarenessSettingsValues {
         ContextAwarenessSettingsValues(
             contextAwarenessEnabled: context.loadedContextAwarenessEnabled,
-            contextAwarenessIncludeClipboard: UserDefaults.standard.bool(forKey: Keys.contextAwarenessIncludeClipboard),
-            contextAwarenessIncludeWindowOCR: UserDefaults.standard.bool(forKey: Keys.contextAwarenessIncludeWindowOCR),
-            contextAwarenessIncludeAccessibilityText: loadBoolDefaultIfUnset(forKey: Keys.contextAwarenessIncludeAccessibilityText, defaultValue: true),
-            contextAwarenessRedactSensitiveData: loadBoolDefaultIfUnset(forKey: Keys.contextAwarenessRedactSensitiveData, defaultValue: true),
-            contextAwarenessExcludedBundleIDs: loadDecoded([String].self, forKey: Keys.contextAwarenessExcludedBundleIDs) ?? []
+            contextAwarenessIncludeClipboard: defaults.bool(forKey: Keys.contextAwarenessIncludeClipboard),
+            contextAwarenessIncludeWindowOCR: defaults.bool(forKey: Keys.contextAwarenessIncludeWindowOCR),
+            contextAwarenessIncludeAccessibilityText: loadBoolDefaultIfUnset(forKey: Keys.contextAwarenessIncludeAccessibilityText, defaultValue: true, defaults: defaults),
+            contextAwarenessRedactSensitiveData: loadBoolDefaultIfUnset(forKey: Keys.contextAwarenessRedactSensitiveData, defaultValue: true, defaults: defaults),
+            contextAwarenessExcludedBundleIDs: loadDecoded([String].self, forKey: Keys.contextAwarenessExcludedBundleIDs, defaults: defaults) ?? []
         )
     }
 
@@ -300,47 +322,48 @@ extension AppSettingsStore {
         let showInDock: Bool
     }
 
-    static func loadUIAndIndicatorSettings() -> UIAndIndicatorSettingsValues {
-        migrateLegacyAutomaticMeetingRecordingConfirmationDelayIfNeeded()
-        let rawBorderColor = UserDefaults.standard.string(forKey: Keys.assistantBorderColor)
-        let rawBorderStyle = UserDefaults.standard.string(forKey: Keys.assistantBorderStyle)
-        let storedBorderWidth = UserDefaults.standard.object(forKey: Keys.assistantBorderWidth) as? NSNumber
-        let storedGlowSize = UserDefaults.standard.object(forKey: Keys.assistantGlowSize) as? NSNumber
-        if UserDefaults.standard.string(forKey: "recordingIndicatorStyle") == "none" {
-            UserDefaults.standard.set(false, forKey: Keys.recordingIndicatorEnabled)
+    static func loadUIAndIndicatorSettings(defaults: UserDefaults = .standard) -> UIAndIndicatorSettingsValues {
+        migrateLegacyAutomaticMeetingRecordingConfirmationDelayIfNeeded(defaults: defaults)
+        let rawBorderColor = defaults.string(forKey: Keys.assistantBorderColor)
+        let rawBorderStyle = defaults.string(forKey: Keys.assistantBorderStyle)
+        let storedBorderWidth = defaults.object(forKey: Keys.assistantBorderWidth) as? NSNumber
+        let storedGlowSize = defaults.object(forKey: Keys.assistantGlowSize) as? NSNumber
+        if defaults.string(forKey: "recordingIndicatorStyle") == "none" {
+            defaults.set(false, forKey: Keys.recordingIndicatorEnabled)
         }
-        UserDefaults.standard.removeObject(forKey: "recordingIndicatorStyle")
-        let rawIndicatorPosition = UserDefaults.standard.string(forKey: Keys.recordingIndicatorPosition)
-        let rawIndicatorAnimationSpeed = UserDefaults.standard.string(forKey: Keys.recordingIndicatorAnimationSpeed)
-        let rawConfirmationDelay = UserDefaults.standard.object(
+        defaults.removeObject(forKey: "recordingIndicatorStyle")
+        let rawIndicatorPosition = defaults.string(forKey: Keys.recordingIndicatorPosition)
+        let rawIndicatorAnimationSpeed = defaults.string(forKey: Keys.recordingIndicatorAnimationSpeed)
+        let rawConfirmationDelay = defaults.object(
             forKey: Keys.automaticRecordingConfirmationDelay
         ) as? Int
 
-        let rawDays = UserDefaults.standard.object(forKey: Keys.autoDeletePeriodDays) as? Int
-        let rawAccentColor = UserDefaults.standard.string(forKey: Keys.appAccentColor)
-        let rawAppearanceMode = UserDefaults.standard.string(forKey: Keys.appearanceMode)
+        let rawDays = defaults.object(forKey: Keys.autoDeletePeriodDays) as? Int
+        let rawAccentColor = defaults.string(forKey: Keys.appAccentColor)
+        let rawAppearanceMode = defaults.string(forKey: Keys.appearanceMode)
 
         let soundFeedback = SoundFeedbackCue.resolveMigratedSettings(
             keys: .init(
                 enabled: Keys.soundFeedbackEnabled, cue: Keys.soundFeedbackCue,
                 legacyStart: Keys.recordingStartSound, legacyStop: Keys.recordingStopSound
-            )
+            ),
+            defaults: defaults
         )
-        let storedSoundVolume = (UserDefaults.standard.object(forKey: Keys.soundFeedbackVolume) as? NSNumber)?.floatValue
-        let rawStartSound = UserDefaults.standard.string(forKey: Keys.recordingStartSound)
-        let rawStopSound = UserDefaults.standard.string(forKey: Keys.recordingStopSound)
+        let storedSoundVolume = (defaults.object(forKey: Keys.soundFeedbackVolume) as? NSNumber)?.floatValue
+        let rawStartSound = defaults.string(forKey: Keys.recordingStartSound)
+        let rawStopSound = defaults.string(forKey: Keys.recordingStopSound)
 
         return UIAndIndicatorSettingsValues(
             assistantBorderColor: rawBorderColor.flatMap { AssistantBorderColor(rawValue: $0) } ?? .green,
             assistantBorderStyle: rawBorderStyle.flatMap { AssistantBorderStyle(rawValue: $0) } ?? .stroke,
             assistantBorderWidth: max(1, storedBorderWidth?.doubleValue ?? 8),
             assistantGlowSize: max(0, storedGlowSize?.doubleValue ?? 20),
-            recordingIndicatorEnabled: loadBoolDefaultIfUnset(forKey: Keys.recordingIndicatorEnabled, defaultValue: true),
+            recordingIndicatorEnabled: loadBoolDefaultIfUnset(forKey: Keys.recordingIndicatorEnabled, defaultValue: true, defaults: defaults),
             recordingIndicatorPosition: rawIndicatorPosition.flatMap { RecordingIndicatorPosition(rawValue: $0) } ?? .bottom,
             recordingIndicatorAnimationSpeed: rawIndicatorAnimationSpeed.flatMap { RecordingIndicatorAnimationSpeed(rawValue: $0) } ?? .normal,
             automaticRecordingConfirmationDelay: rawConfirmationDelay
                 .flatMap { AutomaticMeetingRecordingConfirmationDelay(rawValue: $0) } ?? .seconds3,
-            autoDeleteTranscriptions: UserDefaults.standard.bool(forKey: Keys.autoDeleteTranscriptions),
+            autoDeleteTranscriptions: defaults.bool(forKey: Keys.autoDeleteTranscriptions),
             autoDeletePeriodDays: rawDays ?? 30,
             appAccentColor: rawAccentColor.flatMap { AppThemeColor(rawValue: $0) } ?? .system,
             appearanceMode: rawAppearanceMode.flatMap { AppearanceMode(rawValue: $0) } ?? .system,
@@ -349,13 +372,12 @@ extension AppSettingsStore {
             soundFeedbackVolume: SoundFeedbackCue.clampedVolume(storedSoundVolume ?? SoundFeedbackCue.defaultVolume),
             recordingStartSound: rawStartSound.flatMap { SoundFeedbackSound(rawValue: $0) } ?? .pop,
             recordingStopSound: rawStopSound.flatMap { SoundFeedbackSound(rawValue: $0) } ?? .glass,
-            showInMenuBar: loadBoolDefaultIfUnset(forKey: Keys.showInMenuBar, defaultValue: true),
-            showInDock: UserDefaults.standard.bool(forKey: Keys.showInDock)
+            showInMenuBar: loadBoolDefaultIfUnset(forKey: Keys.showInMenuBar, defaultValue: true, defaults: defaults),
+            showInDock: defaults.bool(forKey: Keys.showInDock)
         )
     }
 
-    static func migrateLegacyAutomaticMeetingRecordingConfirmationDelayIfNeeded() {
-        let defaults = UserDefaults.standard
+    static func migrateLegacyAutomaticMeetingRecordingConfirmationDelayIfNeeded(defaults: UserDefaults = .standard) {
         let canonicalKey = Keys.automaticRecordingConfirmationDelay
         let legacyKey = Keys.legacyAutomaticConfirmationDelay
         let canonicalValue = defaults.object(forKey: canonicalKey)
@@ -433,14 +455,14 @@ extension AppSettingsStore {
         }
 
         if let selectedID = assistantSelectedIntegrationId {
-            UserDefaults.standard.set(selectedID.uuidString, forKey: Keys.assistantSelectedIntegrationId)
+            userDefaults.set(selectedID.uuidString, forKey: Keys.assistantSelectedIntegrationId)
         } else {
-            UserDefaults.standard.removeObject(forKey: Keys.assistantSelectedIntegrationId)
+            userDefaults.removeObject(forKey: Keys.assistantSelectedIntegrationId)
         }
 
-        UserDefaults.standard.set(assistantRaycastEnabled, forKey: Keys.assistantRaycastEnabled)
-        UserDefaults.standard.set(assistantRaycastDeepLink, forKey: Keys.assistantRaycastDeepLink)
-        UserDefaults.standard.removeObject(forKey: Keys.assistantUseEnterToStopRecording)
+        userDefaults.set(assistantRaycastEnabled, forKey: Keys.assistantRaycastEnabled)
+        userDefaults.set(assistantRaycastDeepLink, forKey: Keys.assistantRaycastDeepLink)
+        userDefaults.removeObject(forKey: Keys.assistantUseEnterToStopRecording)
 
         if context.hasPersistedLegacyPerTargetBrowsers, !context.hasGlobalBrowserSetting {
             migrateWebTargetBrowsersToGlobalSettingIfNeeded()
@@ -456,11 +478,11 @@ extension AppSettingsStore {
     }
 
     public func removeRetiredDictionaryQuickAddShortcutIfNeeded() {
-        UserDefaults.standard.removeObject(forKey: Keys.retiredDictionaryQuickAddShortcutDefinition)
+        userDefaults.removeObject(forKey: Keys.retiredDictionaryQuickAddShortcutDefinition)
     }
 
     public func migrateLegacyAudioDevicePriorityToPowerSelectionIfNeeded() {
-        let defaults = UserDefaults.standard
+        let defaults = userDefaults
         let hasChargingSelection = defaults.object(forKey: Keys.microphoneWhenChargingUID) != nil
         let hasBatterySelection = defaults.object(forKey: Keys.microphoneOnBatteryUID) != nil
 

@@ -6,7 +6,7 @@ extension RecordingManager {
         await calendarIntegrationService.applyAutomaticCalendarEventIfAvailable(to: meeting)
     }
 
-    func linkCurrentMeeting(to event: MeetingCalendarEventSnapshot?) {
+    public func linkCurrentMeeting(to event: MeetingCalendarEventSnapshot?) {
         guard var currentMeeting else { return }
         currentMeeting = meetingApplyingCalendarEvent(event, to: currentMeeting, clearTitleWhenRemoving: true)
         synchronizeMeetingNotesWithLinkedCalendarEventIfNeeded(linkedEventIdentifier: event?.eventIdentifier)

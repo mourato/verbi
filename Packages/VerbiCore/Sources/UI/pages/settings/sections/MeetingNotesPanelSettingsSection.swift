@@ -42,6 +42,7 @@ struct MeetingNotesPanelSettingsSection: View {
             .foregroundStyle(.secondary)
         }
         .onAppear {
+            guard !PreviewRuntime.isRunning else { return }
             MeetingNotesEditorThemeResolver.ensureThemesDirectoryExists()
             availableThemes = MeetingNotesEditorThemeResolver.availableThemeNames()
         }

@@ -17,53 +17,55 @@ extension AppSettingsStore {
         let vocabularyTeachShortcutDefinition: ShortcutDefinition?
     }
 
-    static func loadShortcutActivationSettings() -> ShortcutActivationSettingsValues {
-        let rawActivationMode = UserDefaults.standard.string(forKey: Keys.shortcutActivationMode)
+    static func loadShortcutActivationSettings(defaults: UserDefaults = .standard) -> ShortcutActivationSettingsValues {
+        let rawActivationMode = defaults.string(forKey: Keys.shortcutActivationMode)
         let resolvedActivationMode = rawActivationMode.flatMap { ShortcutActivationMode(rawValue: $0) } ?? .holdOrToggle
 
-        let rawDictationActivationMode = UserDefaults.standard.string(forKey: Keys.dictationShortcutActivationMode)
+        let rawDictationActivationMode = defaults.string(forKey: Keys.dictationShortcutActivationMode)
         let dictationActivationMode = rawDictationActivationMode
             .flatMap { ShortcutActivationMode(rawValue: $0) }
             ?? resolvedActivationMode
 
-        let rawPresetKey = UserDefaults.standard.string(forKey: Keys.selectedPresetKey)
+        let rawPresetKey = defaults.string(forKey: Keys.selectedPresetKey)
         let presetKey = rawPresetKey.flatMap { PresetShortcutKey(rawValue: $0) } ?? .custom
 
-        let rawDictationKey = UserDefaults.standard.string(forKey: Keys.dictationSelectedPresetKey)
+        let rawDictationKey = defaults.string(forKey: Keys.dictationSelectedPresetKey)
         let dictationPresetKey = rawDictationKey.flatMap { PresetShortcutKey(rawValue: $0) }
             ?? (rawPresetKey.flatMap { PresetShortcutKey(rawValue: $0) } ?? .custom)
 
-        let rawMeetingKey = UserDefaults.standard.string(forKey: Keys.meetingSelectedPresetKey)
+        let rawMeetingKey = defaults.string(forKey: Keys.meetingSelectedPresetKey)
         let meetingPresetKey = rawMeetingKey.flatMap { PresetShortcutKey(rawValue: $0) } ?? .custom
 
         return ShortcutActivationSettingsValues(
             shortcutActivationMode: resolvedActivationMode,
             dictationShortcutActivationMode: dictationActivationMode,
-            shortcutDoubleTapIntervalMilliseconds: loadDouble(forKey: Keys.shortcutDoubleTapIntervalMilliseconds, defaultValue: defaultShortcutDoubleTapIntervalMilliseconds),
-            useEscapeToCancelRecording: UserDefaults.standard.bool(forKey: Keys.useEscapeToCancelRecording),
+            shortcutDoubleTapIntervalMilliseconds: loadDouble(forKey: Keys.shortcutDoubleTapIntervalMilliseconds, defaultValue: defaultShortcutDoubleTapIntervalMilliseconds, defaults: defaults),
+            useEscapeToCancelRecording: defaults.bool(forKey: Keys.useEscapeToCancelRecording),
             selectedPresetKey: presetKey,
             dictationSelectedPresetKey: dictationPresetKey,
             meetingSelectedPresetKey: meetingPresetKey,
             cancelRecordingShortcutDefinition: loadDecoded(
                 ShortcutDefinition.self,
-                forKey: Keys.cancelRecordingShortcutDefinition
+                forKey: Keys.cancelRecordingShortcutDefinition,
+                defaults: defaults
             ),
             vocabularyTeachShortcutDefinition: loadDecoded(
                 ShortcutDefinition.self,
-                forKey: Keys.vocabularyTeachShortcutDefinition
+                forKey: Keys.vocabularyTeachShortcutDefinition,
+                defaults: defaults
             )
         )
     }
 
-    static func loadModifierShortcutGestures() -> (
+    static func loadModifierShortcutGestures(defaults: UserDefaults = .standard) -> (
         dictation: ModifierShortcutGesture?,
         assistant: ModifierShortcutGesture?,
         meeting: ModifierShortcutGesture?
     ) {
         (
-            loadDecoded(ModifierShortcutGesture.self, forKey: Keys.dictationModifierShortcutGesture),
-            loadDecoded(ModifierShortcutGesture.self, forKey: Keys.assistantModifierShortcutGesture),
-            loadDecoded(ModifierShortcutGesture.self, forKey: Keys.meetingModifierShortcutGesture)
+            loadDecoded(ModifierShortcutGesture.self, forKey: Keys.dictationModifierShortcutGesture, defaults: defaults),
+            loadDecoded(ModifierShortcutGesture.self, forKey: Keys.assistantModifierShortcutGesture, defaults: defaults),
+            loadDecoded(ModifierShortcutGesture.self, forKey: Keys.meetingModifierShortcutGesture, defaults: defaults)
         )
     }
 

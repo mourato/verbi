@@ -251,7 +251,7 @@ public final class GeneralSettingsViewModel {
 
     public init(
         settingsStore: AppSettingsStore = .shared,
-        storage: StorageService = FileSystemStorageService.shared,
+        storage: StorageService = PreviewRuntime.isRunning ? PreviewStorageService.preview : FileSystemStorageService.shared,
         localAICacheMaintenance: LocalAICacheMaintenanceService = .shared,
         launchAtLoginService: any LaunchAtLoginService = SystemLaunchAtLoginService(),
         deviceManager: any GeneralSettingsAudioDeviceManaging = AudioDeviceManager()

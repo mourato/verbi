@@ -35,16 +35,28 @@ public struct PermissionsSettingsContent: View {
     @StateObject private var assistantShortcutSettingsViewModel = AssistantShortcutSettingsViewModel()
 
     public init() {
-        let recordingManager = RecordingManager.shared
-        _viewModel = StateObject(wrappedValue: PermissionViewModel(
-            manager: recordingManager.permissionStatus,
-            requestMicrophone: { await recordingManager.requestPermission(for: .microphone) },
-            requestScreen: { await recordingManager.requestPermission(for: .system) },
-            openMicrophoneSettings: { recordingManager.openMicrophoneSettings() },
-            openScreenSettings: { recordingManager.openPermissionSettings() },
-            requestAccessibility: { recordingManager.requestAccessibilityPermission() },
-            openAccessibilitySettings: { recordingManager.openAccessibilitySettings() }
-        ))
+        if PreviewRuntime.isRunning {
+            _viewModel = StateObject(wrappedValue: PermissionViewModel(
+                manager: PermissionStatusManager(),
+                requestMicrophone: {},
+                requestScreen: {},
+                openMicrophoneSettings: {},
+                openScreenSettings: {},
+                requestAccessibility: {},
+                openAccessibilitySettings: {}
+            ))
+        } else {
+            let recordingManager = RecordingManager.shared
+            _viewModel = StateObject(wrappedValue: PermissionViewModel(
+                manager: recordingManager.permissionStatus,
+                requestMicrophone: { await recordingManager.requestPermission(for: .microphone) },
+                requestScreen: { await recordingManager.requestPermission(for: .system) },
+                openMicrophoneSettings: { recordingManager.openMicrophoneSettings() },
+                openScreenSettings: { recordingManager.openPermissionSettings() },
+                requestAccessibility: { recordingManager.requestAccessibilityPermission() },
+                openAccessibilitySettings: { recordingManager.openAccessibilitySettings() }
+            ))
+        }
     }
 
     public var body: some View {
@@ -92,6 +104,7 @@ public struct PermissionsSettingsContent: View {
             }
         }
         .task {
+            guard !PreviewRuntime.isRunning else { return }
             await RecordingManager.shared.checkPermission()
         }
     }

@@ -22,27 +22,28 @@ extension AppSettingsStore {
         let shouldMergeAudioFiles: Bool
     }
 
-    static func loadPostProcessingSettings() -> PostProcessingSettingsValues {
+    static func loadPostProcessingSettings(defaults: UserDefaults = .standard) -> PostProcessingSettingsValues {
         PostProcessingSettingsValues(
-            systemPrompt: UserDefaults.standard.string(forKey: Keys.systemPrompt) ?? AIPromptTemplates.defaultSystemPrompt,
-            userPrompts: loadDecoded([PostProcessingPrompt].self, forKey: Keys.userPrompts) ?? [],
-            dictationPrompts: loadDecoded([PostProcessingPrompt].self, forKey: Keys.dictationPrompts) ?? [],
-            deletedPromptIds: loadDecoded(Set<UUID>.self, forKey: Keys.deletedPromptIds) ?? [],
-            postProcessingEnabled: UserDefaults.standard.bool(forKey: Keys.postProcessingEnabled),
-            dictationStructuredPostProcessingEnabled: loadBoolDefaultIfUnset(forKey: Keys.dictationStructuredPostProcessingEnabled, defaultValue: false),
-            isDiarizationEnabled: UserDefaults.standard.bool(forKey: Keys.isDiarizationEnabled),
-            modelResidencyTimeout: loadEnum(forKey: Keys.modelResidencyTimeout, defaultValue: .minutes30),
+            systemPrompt: defaults.string(forKey: Keys.systemPrompt) ?? AIPromptTemplates.defaultSystemPrompt,
+            userPrompts: loadDecoded([PostProcessingPrompt].self, forKey: Keys.userPrompts, defaults: defaults) ?? [],
+            dictationPrompts: loadDecoded([PostProcessingPrompt].self, forKey: Keys.dictationPrompts, defaults: defaults) ?? [],
+            deletedPromptIds: loadDecoded(Set<UUID>.self, forKey: Keys.deletedPromptIds, defaults: defaults) ?? [],
+            postProcessingEnabled: defaults.bool(forKey: Keys.postProcessingEnabled),
+            dictationStructuredPostProcessingEnabled: loadBoolDefaultIfUnset(forKey: Keys.dictationStructuredPostProcessingEnabled, defaultValue: false, defaults: defaults),
+            isDiarizationEnabled: defaults.bool(forKey: Keys.isDiarizationEnabled),
+            modelResidencyTimeout: loadEnum(forKey: Keys.modelResidencyTimeout, defaultValue: .minutes30, defaults: defaults),
             transcriptionInputLanguageHint: loadEnum(
                 forKey: Keys.transcriptionInputLanguageHint,
-                defaultValue: .automatic
+                defaultValue: .automatic,
+                defaults: defaults
             ),
-            minSpeakers: loadOptionalInt(forKey: Keys.minSpeakers),
-            maxSpeakers: loadOptionalInt(forKey: Keys.maxSpeakers),
-            numSpeakers: loadOptionalInt(forKey: Keys.numSpeakers),
-            audioFormat: loadEnum(forKey: PostProcessingKeys.audioFormat, defaultValue: .m4a),
-            selectedPromptId: loadUUID(forKey: Keys.selectedPromptId),
-            dictationSelectedPromptId: loadUUID(forKey: Keys.dictationSelectedPromptId),
-            shouldMergeAudioFiles: loadBoolDefaultIfUnset(forKey: PostProcessingKeys.shouldMergeAudioFiles, defaultValue: true)
+            minSpeakers: loadOptionalInt(forKey: Keys.minSpeakers, defaults: defaults),
+            maxSpeakers: loadOptionalInt(forKey: Keys.maxSpeakers, defaults: defaults),
+            numSpeakers: loadOptionalInt(forKey: Keys.numSpeakers, defaults: defaults),
+            audioFormat: loadEnum(forKey: PostProcessingKeys.audioFormat, defaultValue: .m4a, defaults: defaults),
+            selectedPromptId: loadUUID(forKey: Keys.selectedPromptId, defaults: defaults),
+            dictationSelectedPromptId: loadUUID(forKey: Keys.dictationSelectedPromptId, defaults: defaults),
+            shouldMergeAudioFiles: loadBoolDefaultIfUnset(forKey: PostProcessingKeys.shouldMergeAudioFiles, defaultValue: true, defaults: defaults)
         )
     }
 }

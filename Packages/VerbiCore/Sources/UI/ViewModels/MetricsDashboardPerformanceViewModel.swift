@@ -56,7 +56,7 @@ final class MetricsDashboardPerformanceViewModel: ObservableObject {
     private var cachedAttempts: [ModelPerformanceAttempt] = []
     private var loadTask: Task<Void, Never>?
 
-    init(storage: StorageService = FileSystemStorageService.shared) {
+    init(storage: StorageService = PreviewRuntime.isRunning ? PreviewStorageService.preview : FileSystemStorageService.shared) {
         self.storage = storage
     }
 

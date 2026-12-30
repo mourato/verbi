@@ -110,7 +110,7 @@ public extension AppSettingsStore {
         monitoredMeetingBundleIdentifiers = Self.defaultMonitoredMeetingBundleIdentifiers
         webMeetingTargets = Self.defaultWebMeetingTargets
 
-        UserDefaults.standard.removeObject(forKey: Keys.muteOutputDuringRecording)
+        userDefaults.removeObject(forKey: Keys.muteOutputDuringRecording)
     }
 
     private func defaultDictationStyle() -> DictationStyle {

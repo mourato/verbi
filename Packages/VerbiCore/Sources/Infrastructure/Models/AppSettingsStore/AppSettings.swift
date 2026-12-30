@@ -8,7 +8,23 @@ import VerbiCoreDomain
 
 @MainActor
 public class AppSettingsStore: ObservableObject {
-    public static let shared = AppSettingsStore()
+    public static let shared = makeSharedInstance()
+
+    private static let previewSuiteName = "com.mourato.verbi.preview"
+
+    private static func makeSharedInstance() -> AppSettingsStore {
+        AppIdentity.isRunningPreviews ? makePreviewInstance() : AppSettingsStore()
+    }
+
+    public static func makePreviewInstance() -> AppSettingsStore {
+        guard let defaults = UserDefaults(suiteName: previewSuiteName) else {
+            fatalError("Preview UserDefaults suite could not be created")
+        }
+        defaults.removePersistentDomain(forName: previewSuiteName)
+        return AppSettingsStore(userDefaults: defaults)
+    }
+
+    let userDefaults: UserDefaults
 
     public static func clampedAudioDuckingLevelPercent(_ value: Int) -> Int {
         max(0, min(100, value))
@@ -63,7 +79,7 @@ public class AppSettingsStore: ObservableObject {
 
     @Published public var meetingTranscriptionLocalModel: LocalTranscriptionModel {
         didSet {
-            UserDefaults.standard.set(
+            userDefaults.set(
                 meetingTranscriptionLocalModel.rawValue,
                 forKey: Keys.meetingTranscriptionLocalModel
             )
@@ -71,7 +87,7 @@ public class AppSettingsStore: ObservableObject {
     }
 
     @Published public var systemPrompt: String {
-        didSet { UserDefaults.standard.set(systemPrompt, forKey: Keys.systemPrompt) }
+        didSet { userDefaults.set(systemPrompt, forKey: Keys.systemPrompt) }
     }
 
     @Published public var userPrompts: [PostProcessingPrompt] {
@@ -85,9 +101,9 @@ public class AppSettingsStore: ObservableObject {
     @Published public var selectedPromptId: UUID? {
         didSet {
             if let id = selectedPromptId {
-                UserDefaults.standard.set(id.uuidString, forKey: Keys.selectedPromptId)
+                userDefaults.set(id.uuidString, forKey: Keys.selectedPromptId)
             } else {
-                UserDefaults.standard.removeObject(forKey: Keys.selectedPromptId)
+                userDefaults.removeObject(forKey: Keys.selectedPromptId)
             }
         }
     }
@@ -103,22 +119,22 @@ public class AppSettingsStore: ObservableObject {
     @Published public var dictationSelectedPromptId: UUID? {
         didSet {
             if let id = dictationSelectedPromptId {
-                UserDefaults.standard.set(id.uuidString, forKey: Keys.dictationSelectedPromptId)
+                userDefaults.set(id.uuidString, forKey: Keys.dictationSelectedPromptId)
             } else {
-                UserDefaults.standard.removeObject(forKey: Keys.dictationSelectedPromptId)
+                userDefaults.removeObject(forKey: Keys.dictationSelectedPromptId)
             }
         }
     }
 
     @Published public var postProcessingEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(postProcessingEnabled, forKey: Keys.postProcessingEnabled)
+            userDefaults.set(postProcessingEnabled, forKey: Keys.postProcessingEnabled)
         }
     }
 
     @Published public var dictationStructuredPostProcessingEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(
+            userDefaults.set(
                 dictationStructuredPostProcessingEnabled,
                 forKey: Keys.dictationStructuredPostProcessingEnabled
             )
@@ -127,37 +143,37 @@ public class AppSettingsStore: ObservableObject {
 
     @Published public var isDiarizationEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(isDiarizationEnabled, forKey: Keys.isDiarizationEnabled)
+            userDefaults.set(isDiarizationEnabled, forKey: Keys.isDiarizationEnabled)
         }
     }
 
     @Published public var modelResidencyTimeout: ModelResidencyTimeoutOption {
         didSet {
-            UserDefaults.standard.set(modelResidencyTimeout.rawValue, forKey: Keys.modelResidencyTimeout)
+            userDefaults.set(modelResidencyTimeout.rawValue, forKey: Keys.modelResidencyTimeout)
         }
     }
 
     @Published public var isMeetingTranscriptionEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(isMeetingTranscriptionEnabled, forKey: Keys.isMeetingTranscriptionEnabled)
+            userDefaults.set(isMeetingTranscriptionEnabled, forKey: Keys.isMeetingTranscriptionEnabled)
         }
     }
 
     @Published public var isAssistantEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(isAssistantEnabled, forKey: Keys.isAssistantEnabled)
+            userDefaults.set(isAssistantEnabled, forKey: Keys.isAssistantEnabled)
         }
     }
 
     @Published public var isAssistantIntegrationsEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(isAssistantIntegrationsEnabled, forKey: Keys.isAssistantIntegrationsEnabled)
+            userDefaults.set(isAssistantIntegrationsEnabled, forKey: Keys.isAssistantIntegrationsEnabled)
         }
     }
 
     @Published public var transcriptionInputLanguageHint: TranscriptionInputLanguageHint {
         didSet {
-            UserDefaults.standard.set(
+            userDefaults.set(
                 transcriptionInputLanguageHint.rawValue,
                 forKey: Keys.transcriptionInputLanguageHint
             )
@@ -166,37 +182,37 @@ public class AppSettingsStore: ObservableObject {
 
     @Published public var minSpeakers: Int? {
         didSet {
-            UserDefaults.standard.set(minSpeakers, forKey: Keys.minSpeakers)
+            userDefaults.set(minSpeakers, forKey: Keys.minSpeakers)
         }
     }
 
     @Published public var maxSpeakers: Int? {
         didSet {
-            UserDefaults.standard.set(maxSpeakers, forKey: Keys.maxSpeakers)
+            userDefaults.set(maxSpeakers, forKey: Keys.maxSpeakers)
         }
     }
 
     @Published public var numSpeakers: Int? {
         didSet {
-            UserDefaults.standard.set(numSpeakers, forKey: Keys.numSpeakers)
+            userDefaults.set(numSpeakers, forKey: Keys.numSpeakers)
         }
     }
 
     @Published public var audioFormat: AudioFormat {
         didSet {
-            UserDefaults.standard.set(audioFormat.rawValue, forKey: PostProcessingKeys.audioFormat)
+            userDefaults.set(audioFormat.rawValue, forKey: PostProcessingKeys.audioFormat)
         }
     }
 
     @Published public var shouldMergeAudioFiles: Bool {
         didSet {
-            UserDefaults.standard.set(shouldMergeAudioFiles, forKey: PostProcessingKeys.shouldMergeAudioFiles)
+            userDefaults.set(shouldMergeAudioFiles, forKey: PostProcessingKeys.shouldMergeAudioFiles)
         }
     }
 
     @Published public var selectedLanguage: AppLanguage {
         didSet {
-            UserDefaults.standard.set(selectedLanguage.rawValue, forKey: Keys.selectedLanguage)
+            userDefaults.set(selectedLanguage.rawValue, forKey: Keys.selectedLanguage)
             applyLanguage(selectedLanguage)
         }
     }
@@ -206,21 +222,21 @@ public class AppSettingsStore: ObservableObject {
     }
 
     @Published public var useSystemDefaultInput: Bool {
-        didSet { UserDefaults.standard.set(useSystemDefaultInput, forKey: Keys.useSystemDefaultInput) }
+        didSet { userDefaults.set(useSystemDefaultInput, forKey: Keys.useSystemDefaultInput) }
     }
 
     @Published public var microphoneWhenChargingUID: String? {
-        didSet { UserDefaults.standard.set(microphoneWhenChargingUID, forKey: Keys.microphoneWhenChargingUID) }
+        didSet { userDefaults.set(microphoneWhenChargingUID, forKey: Keys.microphoneWhenChargingUID) }
     }
 
     @Published public var microphoneOnBatteryUID: String? {
-        didSet { UserDefaults.standard.set(microphoneOnBatteryUID, forKey: Keys.microphoneOnBatteryUID) }
+        didSet { userDefaults.set(microphoneOnBatteryUID, forKey: Keys.microphoneOnBatteryUID) }
     }
 
     @Published public var recordingMediaHandlingMode: RecordingMediaHandlingMode {
         didSet {
-            UserDefaults.standard.set(recordingMediaHandlingMode.rawValue, forKey: Keys.recordingMediaHandlingMode)
-            UserDefaults.standard.set(recordingMediaHandlingMode.usesDucking, forKey: Keys.audioDuckingEnabled)
+            userDefaults.set(recordingMediaHandlingMode.rawValue, forKey: Keys.recordingMediaHandlingMode)
+            userDefaults.set(recordingMediaHandlingMode.usesDucking, forKey: Keys.audioDuckingEnabled)
         }
     }
 
@@ -237,31 +253,31 @@ public class AppSettingsStore: ObservableObject {
                 return
             }
 
-            UserDefaults.standard.set(audioDuckingLevelPercent, forKey: Keys.audioDuckingLevelPercent)
+            userDefaults.set(audioDuckingLevelPercent, forKey: Keys.audioDuckingLevelPercent)
         }
     }
 
     @Published public var autoIncreaseMicrophoneVolume: Bool {
-        didSet { UserDefaults.standard.set(autoIncreaseMicrophoneVolume, forKey: Keys.autoIncreaseMicrophoneVolume) }
+        didSet { userDefaults.set(autoIncreaseMicrophoneVolume, forKey: Keys.autoIncreaseMicrophoneVolume) }
     }
 
     @Published public var removeSilenceBeforeProcessing: Bool {
         didSet {
-            UserDefaults.standard.set(removeSilenceBeforeProcessing, forKey: Keys.removeSilenceBeforeProcessing)
+            userDefaults.set(removeSilenceBeforeProcessing, forKey: Keys.removeSilenceBeforeProcessing)
         }
     }
 
     @Published public var shortcutActivationMode: ShortcutActivationMode {
-        didSet { UserDefaults.standard.set(shortcutActivationMode.rawValue, forKey: Keys.shortcutActivationMode) }
+        didSet { userDefaults.set(shortcutActivationMode.rawValue, forKey: Keys.shortcutActivationMode) }
     }
 
     @Published public var dictationShortcutActivationMode: ShortcutActivationMode {
-        didSet { UserDefaults.standard.set(dictationShortcutActivationMode.rawValue, forKey: Keys.dictationShortcutActivationMode) }
+        didSet { userDefaults.set(dictationShortcutActivationMode.rawValue, forKey: Keys.dictationShortcutActivationMode) }
     }
 
     @Published public var shortcutDoubleTapIntervalMilliseconds: Double {
         didSet {
-            UserDefaults.standard.set(
+            userDefaults.set(
                 shortcutDoubleTapIntervalMilliseconds,
                 forKey: Keys.shortcutDoubleTapIntervalMilliseconds
             )
@@ -269,27 +285,27 @@ public class AppSettingsStore: ObservableObject {
     }
 
     @Published public var smartSpacingAndCapitalizationEnabled: Bool {
-        didSet { UserDefaults.standard.set(smartSpacingAndCapitalizationEnabled, forKey: Keys.smartSpacingAndCapitalizationEnabled) }
+        didSet { userDefaults.set(smartSpacingAndCapitalizationEnabled, forKey: Keys.smartSpacingAndCapitalizationEnabled) }
     }
 
     @Published public var smartParagraphsEnabled: Bool {
-        didSet { UserDefaults.standard.set(smartParagraphsEnabled, forKey: Keys.smartParagraphsEnabled) }
+        didSet { userDefaults.set(smartParagraphsEnabled, forKey: Keys.smartParagraphsEnabled) }
     }
 
     @Published public var useEscapeToCancelRecording: Bool {
-        didSet { UserDefaults.standard.set(useEscapeToCancelRecording, forKey: Keys.useEscapeToCancelRecording) }
+        didSet { userDefaults.set(useEscapeToCancelRecording, forKey: Keys.useEscapeToCancelRecording) }
     }
 
     @Published public var selectedPresetKey: PresetShortcutKey {
-        didSet { UserDefaults.standard.set(selectedPresetKey.rawValue, forKey: Keys.selectedPresetKey) }
+        didSet { userDefaults.set(selectedPresetKey.rawValue, forKey: Keys.selectedPresetKey) }
     }
 
     @Published public var dictationSelectedPresetKey: PresetShortcutKey {
-        didSet { UserDefaults.standard.set(dictationSelectedPresetKey.rawValue, forKey: Keys.dictationSelectedPresetKey) }
+        didSet { userDefaults.set(dictationSelectedPresetKey.rawValue, forKey: Keys.dictationSelectedPresetKey) }
     }
 
     @Published public var meetingSelectedPresetKey: PresetShortcutKey {
-        didSet { UserDefaults.standard.set(meetingSelectedPresetKey.rawValue, forKey: Keys.meetingSelectedPresetKey) }
+        didSet { userDefaults.set(meetingSelectedPresetKey.rawValue, forKey: Keys.meetingSelectedPresetKey) }
     }
 
     @Published public var dictationShortcutDefinition: ShortcutDefinition? {
@@ -326,7 +342,7 @@ public class AppSettingsStore: ObservableObject {
 
     @Published public var assistantShortcutActivationMode: ShortcutActivationMode {
         didSet {
-            UserDefaults.standard.set(
+            userDefaults.set(
                 assistantShortcutActivationMode.rawValue,
                 forKey: Keys.assistantShortcutActivationMode
             )
@@ -334,31 +350,31 @@ public class AppSettingsStore: ObservableObject {
     }
 
     @Published public var assistantUseEscapeToCancelRecording: Bool {
-        didSet { UserDefaults.standard.set(assistantUseEscapeToCancelRecording, forKey: Keys.assistantUseEscapeToCancelRecording) }
+        didSet { userDefaults.set(assistantUseEscapeToCancelRecording, forKey: Keys.assistantUseEscapeToCancelRecording) }
     }
 
     @Published public var assistantUseEnterToStopRecording: Bool {
-        didSet { UserDefaults.standard.set(assistantUseEnterToStopRecording, forKey: Keys.assistantUseEnterToStopRecording) }
+        didSet { userDefaults.set(assistantUseEnterToStopRecording, forKey: Keys.assistantUseEnterToStopRecording) }
     }
 
     @Published public var assistantSelectedPresetKey: PresetShortcutKey {
-        didSet { UserDefaults.standard.set(assistantSelectedPresetKey.rawValue, forKey: Keys.assistantSelectedPresetKey) }
+        didSet { userDefaults.set(assistantSelectedPresetKey.rawValue, forKey: Keys.assistantSelectedPresetKey) }
     }
 
     @Published public var assistantBorderColor: AssistantBorderColor {
-        didSet { UserDefaults.standard.set(assistantBorderColor.rawValue, forKey: Keys.assistantBorderColor) }
+        didSet { userDefaults.set(assistantBorderColor.rawValue, forKey: Keys.assistantBorderColor) }
     }
 
     @Published public var assistantBorderStyle: AssistantBorderStyle {
-        didSet { UserDefaults.standard.set(assistantBorderStyle.rawValue, forKey: Keys.assistantBorderStyle) }
+        didSet { userDefaults.set(assistantBorderStyle.rawValue, forKey: Keys.assistantBorderStyle) }
     }
 
     @Published public var assistantBorderWidth: Double {
-        didSet { UserDefaults.standard.set(assistantBorderWidth, forKey: Keys.assistantBorderWidth) }
+        didSet { userDefaults.set(assistantBorderWidth, forKey: Keys.assistantBorderWidth) }
     }
 
     @Published public var assistantGlowSize: Double {
-        didSet { UserDefaults.standard.set(assistantGlowSize, forKey: Keys.assistantGlowSize) }
+        didSet { userDefaults.set(assistantGlowSize, forKey: Keys.assistantGlowSize) }
     }
 
     @Published public var assistantIntegrations: [AssistantIntegrationConfig] {
@@ -372,27 +388,27 @@ public class AppSettingsStore: ObservableObject {
     @Published public var assistantSelectedIntegrationId: UUID? {
         didSet {
             if let id = assistantSelectedIntegrationId {
-                UserDefaults.standard.set(id.uuidString, forKey: Keys.assistantSelectedIntegrationId)
+                userDefaults.set(id.uuidString, forKey: Keys.assistantSelectedIntegrationId)
             } else {
-                UserDefaults.standard.removeObject(forKey: Keys.assistantSelectedIntegrationId)
+                userDefaults.removeObject(forKey: Keys.assistantSelectedIntegrationId)
             }
         }
     }
 
     @Published public var assistantRaycastEnabled: Bool {
-        didSet { UserDefaults.standard.set(assistantRaycastEnabled, forKey: Keys.assistantRaycastEnabled) }
+        didSet { userDefaults.set(assistantRaycastEnabled, forKey: Keys.assistantRaycastEnabled) }
     }
 
     @Published public var assistantRaycastDeepLink: String {
-        didSet { UserDefaults.standard.set(assistantRaycastDeepLink, forKey: Keys.assistantRaycastDeepLink) }
+        didSet { userDefaults.set(assistantRaycastDeepLink, forKey: Keys.assistantRaycastDeepLink) }
     }
 
     @Published public var meetingTypeAutoDetectEnabled: Bool {
-        didSet { UserDefaults.standard.set(meetingTypeAutoDetectEnabled, forKey: Keys.meetingTypeAutoDetectEnabled) }
+        didSet { userDefaults.set(meetingTypeAutoDetectEnabled, forKey: Keys.meetingTypeAutoDetectEnabled) }
     }
 
     @Published public var meetingSummaryOutputLanguage: DictationOutputLanguage {
-        didSet { UserDefaults.standard.set(meetingSummaryOutputLanguage.rawValue, forKey: Keys.meetingSummaryOutputLanguage) }
+        didSet { userDefaults.set(meetingSummaryOutputLanguage.rawValue, forKey: Keys.meetingSummaryOutputLanguage) }
     }
 
     @Published public var summaryExportFolder: URL? {
@@ -400,34 +416,34 @@ public class AppSettingsStore: ObservableObject {
             if let url = summaryExportFolder {
                 do {
                     let bookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
-                    UserDefaults.standard.set(bookmark, forKey: Keys.summaryExportFolder)
+                    userDefaults.set(bookmark, forKey: Keys.summaryExportFolder)
                 } catch {
                     print("Failed to save bookmark for export folder: \(error)")
                 }
             } else {
-                UserDefaults.standard.removeObject(forKey: Keys.summaryExportFolder)
+                userDefaults.removeObject(forKey: Keys.summaryExportFolder)
             }
         }
     }
 
     @Published public var summaryTemplate: String {
-        didSet { UserDefaults.standard.set(summaryTemplate, forKey: Keys.summaryTemplate) }
+        didSet { userDefaults.set(summaryTemplate, forKey: Keys.summaryTemplate) }
     }
 
     @Published public var summaryTemplateEnabled: Bool {
-        didSet { UserDefaults.standard.set(summaryTemplateEnabled, forKey: Keys.summaryTemplateEnabled) }
+        didSet { userDefaults.set(summaryTemplateEnabled, forKey: Keys.summaryTemplateEnabled) }
     }
 
     @Published public var autoExportSummaries: Bool {
-        didSet { UserDefaults.standard.set(autoExportSummaries, forKey: Keys.autoExportSummaries) }
+        didSet { userDefaults.set(autoExportSummaries, forKey: Keys.autoExportSummaries) }
     }
 
     @Published public var summaryExportSafetyPolicyLevel: SummaryExportSafetyPolicyLevel {
-        didSet { UserDefaults.standard.set(summaryExportSafetyPolicyLevel.rawValue, forKey: Keys.summaryExportSafetyPolicyLevel) }
+        didSet { userDefaults.set(summaryExportSafetyPolicyLevel.rawValue, forKey: Keys.summaryExportSafetyPolicyLevel) }
     }
 
     @Published public var meetingNotesHotkeyEnabled: Bool {
-        didSet { UserDefaults.standard.set(meetingNotesHotkeyEnabled, forKey: Keys.meetingNotesHotkeyEnabled) }
+        didSet { userDefaults.set(meetingNotesHotkeyEnabled, forKey: Keys.meetingNotesHotkeyEnabled) }
     }
 
     @Published public var meetingNotesShortcutDefinition: ShortcutDefinition? {
@@ -435,29 +451,29 @@ public class AppSettingsStore: ObservableObject {
             if let meetingNotesShortcutDefinition {
                 save(meetingNotesShortcutDefinition, forKey: Keys.meetingNotesShortcutDefinition)
             } else if let data = try? JSONEncoder().encode(ShortcutDefinition?.none) {
-                UserDefaults.standard.set(data, forKey: Keys.meetingNotesShortcutDefinition)
+                userDefaults.set(data, forKey: Keys.meetingNotesShortcutDefinition)
             }
         }
     }
 
     @Published public var meetingNotesTranslucentPanel: Bool {
-        didSet { UserDefaults.standard.set(meetingNotesTranslucentPanel, forKey: Keys.meetingNotesTranslucentPanel) }
+        didSet { userDefaults.set(meetingNotesTranslucentPanel, forKey: Keys.meetingNotesTranslucentPanel) }
     }
 
     @Published public var meetingNotesShowOnAllSpaces: Bool {
-        didSet { UserDefaults.standard.set(meetingNotesShowOnAllSpaces, forKey: Keys.meetingNotesShowOnAllSpaces) }
+        didSet { userDefaults.set(meetingNotesShowOnAllSpaces, forKey: Keys.meetingNotesShowOnAllSpaces) }
     }
 
     @Published public var meetingNotesHideFromScreenCapture: Bool {
-        didSet { UserDefaults.standard.set(meetingNotesHideFromScreenCapture, forKey: Keys.meetingNotesHideFromScreenCapture) }
+        didSet { userDefaults.set(meetingNotesHideFromScreenCapture, forKey: Keys.meetingNotesHideFromScreenCapture) }
     }
 
     @Published public var meetingNotesAutoSizeHeight: Bool {
-        didSet { UserDefaults.standard.set(meetingNotesAutoSizeHeight, forKey: Keys.meetingNotesAutoSizeHeight) }
+        didSet { userDefaults.set(meetingNotesAutoSizeHeight, forKey: Keys.meetingNotesAutoSizeHeight) }
     }
 
     @Published public var meetingNotesEditorTheme: String {
-        didSet { UserDefaults.standard.set(meetingNotesEditorTheme, forKey: Keys.meetingNotesEditorTheme) }
+        didSet { userDefaults.set(meetingNotesEditorTheme, forKey: Keys.meetingNotesEditorTheme) }
     }
 
     @Published public var meetingNotesTextSize: Int {
@@ -467,62 +483,62 @@ public class AppSettingsStore: ObservableObject {
                 meetingNotesTextSize = normalized
                 return
             }
-            UserDefaults.standard.set(normalized, forKey: Keys.meetingNotesTextSize)
+            userDefaults.set(normalized, forKey: Keys.meetingNotesTextSize)
         }
     }
 
     @Published public var meetingNotesLastEditedCalendarEventIdentifier: String? {
         didSet {
             if let meetingNotesLastEditedCalendarEventIdentifier {
-                UserDefaults.standard.set(
+                userDefaults.set(
                     meetingNotesLastEditedCalendarEventIdentifier,
                     forKey: Keys.meetingNotesLastEditedCalendarEventIdentifier
                 )
             } else {
-                UserDefaults.standard.removeObject(forKey: Keys.meetingNotesLastEditedCalendarEventIdentifier)
+                userDefaults.removeObject(forKey: Keys.meetingNotesLastEditedCalendarEventIdentifier)
             }
         }
     }
 
     @Published public var meetingQnAEnabled: Bool {
-        didSet { UserDefaults.standard.set(meetingQnAEnabled, forKey: Keys.meetingQnAEnabled) }
+        didSet { userDefaults.set(meetingQnAEnabled, forKey: Keys.meetingQnAEnabled) }
     }
 
     @Published public var meetingDetectionMode: MeetingDetectionMode {
         didSet {
-            UserDefaults.standard.set(meetingDetectionMode.rawValue, forKey: Keys.meetingDetectionMode)
-            UserDefaults.standard.set(true, forKey: Keys.meetingDetectionModeMigrated)
+            userDefaults.set(meetingDetectionMode.rawValue, forKey: Keys.meetingDetectionMode)
+            userDefaults.set(true, forKey: Keys.meetingDetectionModeMigrated)
             syncLegacyMeetingDetectionSettings(for: meetingDetectionMode)
         }
     }
 
     @Published public var meetingRemindersEnabled: Bool {
-        didSet { UserDefaults.standard.set(meetingRemindersEnabled, forKey: Keys.meetingRemindersEnabled) }
+        didSet { userDefaults.set(meetingRemindersEnabled, forKey: Keys.meetingRemindersEnabled) }
     }
 
     @Published public var meetingReminderLeadMinutes: Int {
-        didSet { UserDefaults.standard.set(meetingReminderLeadMinutes, forKey: Keys.meetingReminderLeadMinutes) }
+        didSet { userDefaults.set(meetingReminderLeadMinutes, forKey: Keys.meetingReminderLeadMinutes) }
     }
 
     @Published public var meetingReminderOverlayLeadSeconds: Int {
-        didSet { UserDefaults.standard.set(meetingReminderOverlayLeadSeconds, forKey: Keys.meetingReminderOverlayLeadSeconds) }
+        didSet { userDefaults.set(meetingReminderOverlayLeadSeconds, forKey: Keys.meetingReminderOverlayLeadSeconds) }
     }
 
     @Published public var meetingReminderOverlayEnabled: Bool {
-        didSet { UserDefaults.standard.set(meetingReminderOverlayEnabled, forKey: Keys.meetingReminderOverlayEnabled) }
+        didSet { userDefaults.set(meetingReminderOverlayEnabled, forKey: Keys.meetingReminderOverlayEnabled) }
     }
 
     @Published public var meetingReminderAlertSoundEnabled: Bool {
-        didSet { UserDefaults.standard.set(meetingReminderAlertSoundEnabled, forKey: Keys.meetingReminderAlertSoundEnabled) }
+        didSet { userDefaults.set(meetingReminderAlertSoundEnabled, forKey: Keys.meetingReminderAlertSoundEnabled) }
     }
 
     @Published public var meetingReminderMirrorAllScreens: Bool {
-        didSet { UserDefaults.standard.set(meetingReminderMirrorAllScreens, forKey: Keys.meetingReminderMirrorAllScreens) }
+        didSet { userDefaults.set(meetingReminderMirrorAllScreens, forKey: Keys.meetingReminderMirrorAllScreens) }
     }
 
     @Published public var contextAwarenessEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(contextAwarenessEnabled, forKey: Keys.contextAwarenessEnabled)
+            userDefaults.set(contextAwarenessEnabled, forKey: Keys.contextAwarenessEnabled)
             if contextAwarenessEnabled {
                 contextAwarenessIncludeAccessibilityText = true
             }
@@ -530,19 +546,19 @@ public class AppSettingsStore: ObservableObject {
     }
 
     @Published public var contextAwarenessIncludeClipboard: Bool {
-        didSet { UserDefaults.standard.set(contextAwarenessIncludeClipboard, forKey: Keys.contextAwarenessIncludeClipboard) }
+        didSet { userDefaults.set(contextAwarenessIncludeClipboard, forKey: Keys.contextAwarenessIncludeClipboard) }
     }
 
     @Published public var contextAwarenessIncludeWindowOCR: Bool {
-        didSet { UserDefaults.standard.set(contextAwarenessIncludeWindowOCR, forKey: Keys.contextAwarenessIncludeWindowOCR) }
+        didSet { userDefaults.set(contextAwarenessIncludeWindowOCR, forKey: Keys.contextAwarenessIncludeWindowOCR) }
     }
 
     @Published public var contextAwarenessIncludeAccessibilityText: Bool {
-        didSet { UserDefaults.standard.set(contextAwarenessIncludeAccessibilityText, forKey: Keys.contextAwarenessIncludeAccessibilityText) }
+        didSet { userDefaults.set(contextAwarenessIncludeAccessibilityText, forKey: Keys.contextAwarenessIncludeAccessibilityText) }
     }
 
     @Published public var contextAwarenessRedactSensitiveData: Bool {
-        didSet { UserDefaults.standard.set(contextAwarenessRedactSensitiveData, forKey: Keys.contextAwarenessRedactSensitiveData) }
+        didSet { userDefaults.set(contextAwarenessRedactSensitiveData, forKey: Keys.contextAwarenessRedactSensitiveData) }
     }
 
     @Published public var contextAwarenessExcludedBundleIDs: [String] {
@@ -638,16 +654,16 @@ public class AppSettingsStore: ObservableObject {
     }
 
     @Published public var recordingIndicatorEnabled: Bool {
-        didSet { UserDefaults.standard.set(recordingIndicatorEnabled, forKey: Keys.recordingIndicatorEnabled) }
+        didSet { userDefaults.set(recordingIndicatorEnabled, forKey: Keys.recordingIndicatorEnabled) }
     }
 
     @Published public var recordingIndicatorPosition: RecordingIndicatorPosition {
-        didSet { UserDefaults.standard.set(recordingIndicatorPosition.rawValue, forKey: Keys.recordingIndicatorPosition) }
+        didSet { userDefaults.set(recordingIndicatorPosition.rawValue, forKey: Keys.recordingIndicatorPosition) }
     }
 
     @Published public var recordingIndicatorAnimationSpeed: RecordingIndicatorAnimationSpeed {
         didSet {
-            UserDefaults.standard.set(
+            userDefaults.set(
                 recordingIndicatorAnimationSpeed.rawValue,
                 forKey: Keys.recordingIndicatorAnimationSpeed
             )
@@ -656,7 +672,7 @@ public class AppSettingsStore: ObservableObject {
 
     @Published public var automaticRecordingConfirmationDelay: AutomaticMeetingRecordingConfirmationDelay {
         didSet {
-            let defaults = UserDefaults.standard
+            let defaults = userDefaults
             let rawValue = automaticRecordingConfirmationDelay.rawValue
             defaults.set(rawValue, forKey: Keys.automaticRecordingConfirmationDelay)
             defaults.set(rawValue, forKey: Keys.legacyAutomaticConfirmationDelay)
@@ -671,23 +687,23 @@ public class AppSettingsStore: ObservableObject {
     }
 
     @Published public var autoDeleteTranscriptions: Bool {
-        didSet { UserDefaults.standard.set(autoDeleteTranscriptions, forKey: Keys.autoDeleteTranscriptions) }
+        didSet { userDefaults.set(autoDeleteTranscriptions, forKey: Keys.autoDeleteTranscriptions) }
     }
 
     @Published public var autoDeletePeriodDays: Int {
-        didSet { UserDefaults.standard.set(autoDeletePeriodDays, forKey: Keys.autoDeletePeriodDays) }
+        didSet { userDefaults.set(autoDeletePeriodDays, forKey: Keys.autoDeletePeriodDays) }
     }
 
     @Published public var appAccentColor: AppThemeColor {
-        didSet { UserDefaults.standard.set(appAccentColor.rawValue, forKey: Keys.appAccentColor) }
+        didSet { userDefaults.set(appAccentColor.rawValue, forKey: Keys.appAccentColor) }
     }
 
     @Published public var soundFeedbackEnabled: Bool {
-        didSet { UserDefaults.standard.set(soundFeedbackEnabled, forKey: Keys.soundFeedbackEnabled) }
+        didSet { userDefaults.set(soundFeedbackEnabled, forKey: Keys.soundFeedbackEnabled) }
     }
 
     @Published public var soundFeedbackCue: SoundFeedbackCue {
-        didSet { UserDefaults.standard.set(soundFeedbackCue.rawValue, forKey: Keys.soundFeedbackCue) }
+        didSet { userDefaults.set(soundFeedbackCue.rawValue, forKey: Keys.soundFeedbackCue) }
     }
 
     @Published public var soundFeedbackVolume: Float {
@@ -697,37 +713,38 @@ public class AppSettingsStore: ObservableObject {
                 soundFeedbackVolume = clamped
                 return
             }
-            UserDefaults.standard.set(clamped, forKey: Keys.soundFeedbackVolume)
+            userDefaults.set(clamped, forKey: Keys.soundFeedbackVolume)
         }
     }
 
     @Published public var recordingStartSound: SoundFeedbackSound {
-        didSet { UserDefaults.standard.set(recordingStartSound.rawValue, forKey: Keys.recordingStartSound) }
+        didSet { userDefaults.set(recordingStartSound.rawValue, forKey: Keys.recordingStartSound) }
     }
 
     @Published public var recordingStopSound: SoundFeedbackSound {
-        didSet { UserDefaults.standard.set(recordingStopSound.rawValue, forKey: Keys.recordingStopSound) }
+        didSet { userDefaults.set(recordingStopSound.rawValue, forKey: Keys.recordingStopSound) }
     }
 
     @Published public var showInMenuBar: Bool {
-        didSet { UserDefaults.standard.set(showInMenuBar, forKey: Keys.showInMenuBar) }
+        didSet { userDefaults.set(showInMenuBar, forKey: Keys.showInMenuBar) }
     }
 
     @Published public var showInDock: Bool {
-        didSet { UserDefaults.standard.set(showInDock, forKey: Keys.showInDock) }
+        didSet { userDefaults.set(showInDock, forKey: Keys.showInDock) }
     }
 
     @Published public var appearanceMode: AppearanceMode {
-        didSet { UserDefaults.standard.set(appearanceMode.rawValue, forKey: Keys.appearanceMode) }
+        didSet { userDefaults.set(appearanceMode.rawValue, forKey: Keys.appearanceMode) }
     }
 
     @Published public var hasCompletedOnboarding: Bool {
-        didSet { UserDefaults.standard.set(hasCompletedOnboarding, forKey: Keys.hasCompletedOnboarding) }
+        didSet { userDefaults.set(hasCompletedOnboarding, forKey: Keys.hasCompletedOnboarding) }
     }
 
     // swiftlint:disable:next function_body_length
-    private init() {
-        let values = Self.loadInitializationValues()
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
+        let values = Self.loadInitializationValues(defaults: userDefaults)
         let context = values.context
         let ai = values.ai
         aiConfiguration = ai.aiConfiguration

@@ -45,3 +45,17 @@ public extension RecordingServiceProtocol {
         await transcribeExternalAudio(from: audioURL, capturePurpose: .dictation)
     }
 }
+
+@MainActor
+public protocol MetricsRecordingServiceProtocol: AnyObject {
+    var currentMeeting: CaptureSession? { get }
+    var isRecording: Bool { get }
+    var currentMeetingPublisher: AnyPublisher<CaptureSession?, Never> { get }
+    var isRecordingPublisher: AnyPublisher<Bool, Never> { get }
+
+    func linkCurrentMeeting(to event: MeetingCalendarEventSnapshot?)
+    func loadCalendarEventNotesContent(for eventIdentifier: String) -> MeetingNotesContent
+    func updateCalendarEventNotes(_ content: MeetingNotesContent, for eventIdentifier: String)
+}
+
+extension RecordingManager: MetricsRecordingServiceProtocol {}

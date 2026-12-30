@@ -15,13 +15,13 @@ extension AppSettingsStore {
     {{summary}}
     """
 
-    static func loadDecoded<T: Decodable>(_ type: T.Type, forKey key: String) -> T? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+    static func loadDecoded<T: Decodable>(_ type: T.Type, forKey key: String, defaults: UserDefaults = .standard) -> T? {
+        guard let data = defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(type, from: data)
     }
 
-    static func loadAIConfiguration() -> AIConfiguration {
-        guard let config = loadDecoded(AIConfiguration.self, forKey: Keys.aiConfiguration) else {
+    static func loadAIConfiguration(defaults: UserDefaults = .standard) -> AIConfiguration {
+        guard let config = loadDecoded(AIConfiguration.self, forKey: Keys.aiConfiguration, defaults: defaults) else {
             return .default
         }
 
@@ -34,8 +34,8 @@ extension AppSettingsStore {
         return config
     }
 
-    static func loadEnhancementsAISelection(defaultingTo config: AIConfiguration) -> EnhancementsAISelection {
-        if let selection = loadDecoded(EnhancementsAISelection.self, forKey: Keys.enhancementsAISelection) {
+    static func loadEnhancementsAISelection(defaultingTo config: AIConfiguration, defaults: UserDefaults = .standard) -> EnhancementsAISelection {
+        if let selection = loadDecoded(EnhancementsAISelection.self, forKey: Keys.enhancementsAISelection, defaults: defaults) {
             return selection
         }
 
@@ -43,9 +43,10 @@ extension AppSettingsStore {
     }
 
     static func loadEnhancementsDictationAISelection(
-        defaultingTo selection: EnhancementsAISelection
+        defaultingTo selection: EnhancementsAISelection,
+        defaults: UserDefaults = .standard
     ) -> EnhancementsAISelection {
-        if let dictationSelection = loadDecoded(EnhancementsAISelection.self, forKey: Keys.enhancementsDictationAISelection) {
+        if let dictationSelection = loadDecoded(EnhancementsAISelection.self, forKey: Keys.enhancementsDictationAISelection, defaults: defaults) {
             return dictationSelection
         }
 
@@ -54,9 +55,10 @@ extension AppSettingsStore {
 
     static func loadEnhancementsProviderSelectedModels(
         defaultMeetingSelection: EnhancementsAISelection,
-        defaultDictationSelection: EnhancementsAISelection
+        defaultDictationSelection: EnhancementsAISelection,
+        defaults: UserDefaults = .standard
     ) -> [String: String] {
-        let loaded = loadDecoded([String: String].self, forKey: Keys.enhancementsProviderSelectedModels) ?? [:]
+        let loaded = loadDecoded([String: String].self, forKey: Keys.enhancementsProviderSelectedModels, defaults: defaults) ?? [:]
         var normalized: [String: String] = [:]
 
         for (providerRawValue, model) in loaded {
@@ -83,11 +85,13 @@ extension AppSettingsStore {
         aiConfiguration: AIConfiguration,
         meetingSelection: EnhancementsAISelection,
         dictationSelection: EnhancementsAISelection,
-        legacyProviderSelectedModels: [String: String]
+        legacyProviderSelectedModels: [String: String],
+        defaults: UserDefaults = .standard
     ) -> [EnhancementsProviderRegistration] {
         if let loaded = loadDecoded(
             [EnhancementsProviderRegistration].self,
-            forKey: Keys.enhancementsProviderRegistrations
+            forKey: Keys.enhancementsProviderRegistrations,
+            defaults: defaults
         ) {
             let normalizedLoaded = normalizedEnhancementsProviderRegistrations(loaded)
             if !normalizedLoaded.isEmpty {
@@ -131,12 +135,14 @@ extension AppSettingsStore {
         registrations: [EnhancementsProviderRegistration],
         legacyProviderSelectedModels: [String: String],
         meetingSelection: EnhancementsAISelection,
-        dictationSelection: EnhancementsAISelection
+        dictationSelection: EnhancementsAISelection,
+        defaults: UserDefaults = .standard
     ) -> [String: String] {
         let validRegistrationIDs = Set(registrations.map(\.id.uuidString))
         let loaded = loadDecoded(
             [String: String].self,
-            forKey: Keys.enhancementsProviderSelectedModelsByRegistration
+            forKey: Keys.enhancementsProviderSelectedModelsByRegistration,
+            defaults: defaults
         ) ?? [:]
 
         var normalized: [String: String] = [:]
@@ -179,10 +185,11 @@ extension AppSettingsStore {
         return normalized
     }
 
-    static func loadTranscriptionDictationSelection() -> TranscriptionProviderSelection {
+    static func loadTranscriptionDictationSelection(defaults: UserDefaults = .standard) -> TranscriptionProviderSelection {
         guard let selection = loadDecoded(
             TranscriptionProviderSelection.self,
-            forKey: Keys.transcriptionDictationSelection
+            forKey: Keys.transcriptionDictationSelection,
+            defaults: defaults
         ) else {
             return .default
         }
@@ -195,9 +202,10 @@ extension AppSettingsStore {
     }
 
     static func loadTranscriptionProviderSelectedModels(
-        defaultDictationSelection: TranscriptionProviderSelection
+        defaultDictationSelection: TranscriptionProviderSelection,
+        defaults: UserDefaults = .standard
     ) -> [String: String] {
-        let loaded = loadDecoded([String: String].self, forKey: Keys.transcriptionProviderSelectedModels) ?? [:]
+        let loaded = loadDecoded([String: String].self, forKey: Keys.transcriptionProviderSelectedModels, defaults: defaults) ?? [:]
         var normalized: [String: String] = [:]
 
         for (providerRawValue, model) in loaded {
@@ -211,9 +219,10 @@ extension AppSettingsStore {
     }
 
     static func loadMeetingTranscriptionLocalModel(
-        transcriptionProviderSelectedModels: [String: String]
+        transcriptionProviderSelectedModels: [String: String],
+        defaults: UserDefaults = .standard
     ) -> LocalTranscriptionModel {
-        if let storedValue = UserDefaults.standard.string(forKey: Keys.meetingTranscriptionLocalModel),
+        if let storedValue = defaults.string(forKey: Keys.meetingTranscriptionLocalModel),
            let model = LocalTranscriptionModel(rawValue: storedValue)
         {
             return model
@@ -228,48 +237,47 @@ extension AppSettingsStore {
         return .parakeetTdt06BV3
     }
 
-    static func loadUUID(forKey key: String) -> UUID? {
-        UserDefaults.standard.string(forKey: key).flatMap(UUID.init(uuidString:))
+    static func loadUUID(forKey key: String, defaults: UserDefaults = .standard) -> UUID? {
+        defaults.string(forKey: key).flatMap(UUID.init(uuidString:))
     }
 
-    static func loadOptionalInt(forKey key: String) -> Int? {
-        UserDefaults.standard.object(forKey: key) as? Int
+    static func loadOptionalInt(forKey key: String, defaults: UserDefaults = .standard) -> Int? {
+        defaults.object(forKey: key) as? Int
     }
 
-    static func loadInt(forKey key: String, defaultValue: Int) -> Int {
-        let value = UserDefaults.standard.object(forKey: key) as? Int
+    static func loadInt(forKey key: String, defaultValue: Int, defaults: UserDefaults = .standard) -> Int {
+        let value = defaults.object(forKey: key) as? Int
         return value ?? defaultValue
     }
 
-    static func loadDouble(forKey key: String, defaultValue: Double) -> Double {
-        let value = UserDefaults.standard.object(forKey: key) as? Double
+    static func loadDouble(forKey key: String, defaultValue: Double, defaults: UserDefaults = .standard) -> Double {
+        let value = defaults.object(forKey: key) as? Double
         return value ?? defaultValue
     }
 
-    static func loadBoolDefaultIfUnset(forKey key: String, defaultValue: Bool) -> Bool {
-        guard UserDefaults.standard.object(forKey: key) != nil else {
+    static func loadBoolDefaultIfUnset(forKey key: String, defaultValue: Bool, defaults: UserDefaults = .standard) -> Bool {
+        guard defaults.object(forKey: key) != nil else {
             return defaultValue
         }
-        return UserDefaults.standard.bool(forKey: key)
+        return defaults.bool(forKey: key)
     }
 
     static func loadCapabilityToggle(
         forKey key: String,
         defaultForNewInstall: Bool,
-        defaultForExistingInstall: Bool
+        defaultForExistingInstall: Bool,
+        defaults: UserDefaults = .standard
     ) -> Bool {
-        guard UserDefaults.standard.object(forKey: key) == nil else {
-            return UserDefaults.standard.bool(forKey: key)
+        guard defaults.object(forKey: key) == nil else {
+            return defaults.bool(forKey: key)
         }
 
-        return isExistingInstallForCapabilityMigration()
+        return isExistingInstallForCapabilityMigration(defaults: defaults)
             ? defaultForExistingInstall
             : defaultForNewInstall
     }
 
-    static func isExistingInstallForCapabilityMigration() -> Bool {
-        let defaults = UserDefaults.standard
-
+    static func isExistingInstallForCapabilityMigration(defaults: UserDefaults = .standard) -> Bool {
         if defaults.object(forKey: Keys.hasCompletedOnboarding) != nil {
             return true
         }
@@ -286,13 +294,13 @@ extension AppSettingsStore {
         }
     }
 
-    static func loadEnum<T: RawRepresentable & Sendable>(forKey key: String, defaultValue: T) -> T where T.RawValue == String {
-        let rawValue = UserDefaults.standard.string(forKey: key)
+    static func loadEnum<T: RawRepresentable & Sendable>(forKey key: String, defaultValue: T, defaults: UserDefaults = .standard) -> T where T.RawValue == String {
+        let rawValue = defaults.string(forKey: key)
         return rawValue.flatMap(T.init(rawValue:)) ?? defaultValue
     }
 
-    static func loadURLBookmark(forKey key: String) -> URL? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+    static func loadURLBookmark(forKey key: String, defaults: UserDefaults = .standard) -> URL? {
+        guard let data = defaults.data(forKey: key) else { return nil }
         var isStale = false
         return try? URL(
             resolvingBookmarkData: data,
@@ -302,8 +310,8 @@ extension AppSettingsStore {
         )
     }
 
-    static func loadDictationPresetKey(fallback: PresetShortcutKey) -> PresetShortcutKey {
-        let rawValue = UserDefaults.standard.string(forKey: Keys.dictationSelectedPresetKey)
+    static func loadDictationPresetKey(fallback: PresetShortcutKey, defaults: UserDefaults = .standard) -> PresetShortcutKey {
+        let rawValue = defaults.string(forKey: Keys.dictationSelectedPresetKey)
         return rawValue.flatMap { PresetShortcutKey(rawValue: $0) } ?? fallback
     }
 }

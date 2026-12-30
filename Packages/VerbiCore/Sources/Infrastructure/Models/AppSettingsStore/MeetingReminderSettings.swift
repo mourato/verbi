@@ -31,7 +31,7 @@ public extension AppSettingsStore {
     }
 
     func meetingReminderDismissedOccurrenceKeys() -> Set<String> {
-        let keys = Self.loadDecoded(Set<String>.self, forKey: Keys.meetingReminderDismissedEventKeys) ?? []
+        let keys = Self.loadDecoded(Set<String>.self, forKey: Keys.meetingReminderDismissedEventKeys, defaults: userDefaults) ?? []
         let cutoff = Date().addingTimeInterval(-Self.calendarKeyRetentionInterval)
         return keys.filter { key in
             guard let startDate = Self.occurrenceKeyStartDate(key) else { return true }
@@ -56,13 +56,13 @@ public extension AppSettingsStore {
     }
 
     func clearMeetingReminderDismissedOccurrenceKeys() {
-        UserDefaults.standard.removeObject(forKey: Keys.meetingReminderDismissedEventKeys)
+        userDefaults.removeObject(forKey: Keys.meetingReminderDismissedEventKeys)
     }
 
     func resetMeetingReminderDefaults() {
         meetingDetectionMode = .notify
-        UserDefaults.standard.removeObject(forKey: Keys.meetingDetectionMode)
-        UserDefaults.standard.removeObject(forKey: Keys.meetingDetectionModeMigrated)
+        userDefaults.removeObject(forKey: Keys.meetingDetectionMode)
+        userDefaults.removeObject(forKey: Keys.meetingDetectionModeMigrated)
         meetingRemindersEnabled = true
         meetingReminderLeadMinutes = 15
         meetingReminderOverlayLeadSeconds = 0

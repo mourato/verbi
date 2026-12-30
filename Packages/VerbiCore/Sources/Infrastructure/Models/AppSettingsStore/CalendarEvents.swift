@@ -38,12 +38,12 @@ public extension AppSettingsStore {
     }
 
     private func activeIgnoredCalendarEventOccurrenceEndDates() -> [String: Date] {
-        let endDates = Self.loadDecoded([String: Date].self, forKey: Keys.ignoredCalendarEventOccurrenceEndDates) ?? [:]
+        let endDates = Self.loadDecoded([String: Date].self, forKey: Keys.ignoredCalendarEventOccurrenceEndDates, defaults: userDefaults) ?? [:]
         let cutoff = Date().addingTimeInterval(-Self.calendarKeyRetentionInterval)
         return endDates.filter { $0.value >= cutoff }
     }
 
     private func legacyIgnoredCalendarEventIdentifiers() -> Set<String> {
-        Self.loadDecoded(Set<String>.self, forKey: Keys.ignoredCalendarEventIdentifiers) ?? []
+        Self.loadDecoded(Set<String>.self, forKey: Keys.ignoredCalendarEventIdentifiers, defaults: userDefaults) ?? []
     }
 }

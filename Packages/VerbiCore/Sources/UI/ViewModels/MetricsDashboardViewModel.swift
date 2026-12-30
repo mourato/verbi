@@ -47,7 +47,7 @@ public final class MetricsDashboardViewModel: ObservableObject {
 
     private let storage: StorageService
     private let calendarEventService: any CalendarEventServiceProtocol
-    private let recordingManager: RecordingManager
+    private let recordingManager: any MetricsRecordingServiceProtocol
     private let settingsStore: AppSettingsStore
     private let logger = Logger(subsystem: AppIdentity.logSubsystem, category: "MetricsDashboardViewModel")
     private var allMetadata: [TranscriptionMetadata] = []
@@ -58,9 +58,9 @@ public final class MetricsDashboardViewModel: ObservableObject {
     private static let DEFAULT_BASELINE_WPM: Double = 35
 
     public init(
-        storage: StorageService = FileSystemStorageService.shared,
-        calendarEventService: any CalendarEventServiceProtocol = CalendarEventService.shared,
-        recordingManager: RecordingManager = .shared,
+        storage: StorageService = defaultStorage(isPreview: PreviewRuntime.isRunning),
+        calendarEventService: any CalendarEventServiceProtocol = defaultCalendarEventService(isPreview: PreviewRuntime.isRunning),
+        recordingManager: any MetricsRecordingServiceProtocol = defaultRecordingService(isPreview: PreviewRuntime.isRunning),
         settingsStore: AppSettingsStore = .shared
     ) {
         self.storage = storage
@@ -84,6 +84,18 @@ public final class MetricsDashboardViewModel: ObservableObject {
             isLoading = false
             recompute()
         }
+    }
+
+    public static func defaultStorage(isPreview: Bool) -> StorageService {
+        isPreview ? PreviewStorageService.preview : FileSystemStorageService.shared
+    }
+
+    public static func defaultCalendarEventService(isPreview: Bool) -> any CalendarEventServiceProtocol {
+        isPreview ? PreviewCalendarEventService.preview : CalendarEventService.shared
+    }
+
+    public static func defaultRecordingService(isPreview: Bool) -> any MetricsRecordingServiceProtocol {
+        isPreview ? PreviewRecordingService.preview : RecordingManager.shared
     }
 
     public func loadIfNeeded() async {

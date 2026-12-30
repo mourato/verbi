@@ -15,17 +15,19 @@ extension AppSettingsStore {
         let meetingTranscriptionLocalModel: LocalTranscriptionModel
     }
 
-    static func loadAIConfigurationValues(from context: InitializationContext) -> AIConfigurationValues {
+    static func loadAIConfigurationValues(from context: InitializationContext, defaults: UserDefaults = .standard) -> AIConfigurationValues {
         let legacyEnhancementsProviderSelectedModels = loadEnhancementsProviderSelectedModels(
             defaultMeetingSelection: context.loadedEnhancementsSelection,
-            defaultDictationSelection: context.loadedDictationSelection
+            defaultDictationSelection: context.loadedDictationSelection,
+            defaults: defaults
         )
 
         let enhancementsProviderRegistrations = loadEnhancementsProviderRegistrations(
             aiConfiguration: context.loadedAIConfiguration,
             meetingSelection: context.loadedEnhancementsSelection,
             dictationSelection: context.loadedDictationSelection,
-            legacyProviderSelectedModels: legacyEnhancementsProviderSelectedModels
+            legacyProviderSelectedModels: legacyEnhancementsProviderSelectedModels,
+            defaults: defaults
         )
 
         let normalizedMeetingSelection = normalizedEnhancementsSelection(
@@ -41,15 +43,18 @@ extension AppSettingsStore {
             registrations: enhancementsProviderRegistrations,
             legacyProviderSelectedModels: legacyEnhancementsProviderSelectedModels,
             meetingSelection: normalizedMeetingSelection,
-            dictationSelection: normalizedDictationSelection
+            dictationSelection: normalizedDictationSelection,
+            defaults: defaults
         )
 
-        let transcriptionDictationSelection = loadTranscriptionDictationSelection()
+        let transcriptionDictationSelection = loadTranscriptionDictationSelection(defaults: defaults)
         let transcriptionProviderSelectedModels = loadTranscriptionProviderSelectedModels(
-            defaultDictationSelection: transcriptionDictationSelection
+            defaultDictationSelection: transcriptionDictationSelection,
+            defaults: defaults
         )
         let meetingTranscriptionLocalModel = loadMeetingTranscriptionLocalModel(
-            transcriptionProviderSelectedModels: transcriptionProviderSelectedModels
+            transcriptionProviderSelectedModels: transcriptionProviderSelectedModels,
+            defaults: defaults
         )
 
         return AIConfigurationValues(

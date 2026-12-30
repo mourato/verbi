@@ -293,7 +293,7 @@ struct MetricsDashboardPerformancePage: View {
     let openRecording: (UUID) -> Void
 
     init(
-        storage: StorageService = FileSystemStorageService.shared,
+        storage: StorageService = PreviewRuntime.isRunning ? PreviewStorageService.preview : FileSystemStorageService.shared,
         openRecording: @escaping (UUID) -> Void = { _ in }
     ) {
         _viewModel = StateObject(wrappedValue: MetricsDashboardPerformanceViewModel(storage: storage))
@@ -343,7 +343,7 @@ struct MetricsDashboardPerformanceRecordingPage: View {
 
     init(
         recordingID: UUID,
-        storage: StorageService = FileSystemStorageService.shared
+        storage: StorageService = PreviewRuntime.isRunning ? PreviewStorageService.preview : FileSystemStorageService.shared
     ) {
         self.recordingID = recordingID
         self.storage = storage

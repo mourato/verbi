@@ -296,7 +296,7 @@ public extension KeychainManager {
             consolidated.registrationKeys.removeValue(forKey: account) != nil
         }
 
-        if AppIdentity.isRunningTests {
+        if AppIdentity.isRunningTests || AppIdentity.isRunningPreviews {
             return
         }
 
