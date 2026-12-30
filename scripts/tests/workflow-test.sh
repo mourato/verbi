@@ -961,7 +961,39 @@ STUB
     done
 }
 
+test_xcode_runner_suite_selection() {
+    local fixture="${TMP_ROOT}/xcode-runner"
+    local overlay="VerbiCoreTests/AssistantOverlayLifecycleTests"
+    local audio="VerbiCoreTests/AudioSystemTests"
+    local skipped="VerbiCoreTests/ExampleTests/testNeedsHardware"
+    local calls
+    # Usage: xcode_calls <MA_XCODE_SKIP_TESTS value> [runner args...]
+    xcode_calls() {
+        local skip_tests="$1"
+        shift
+        : > "${fixture}/calls"
+        PATH="${fixture}/bin:${PATH}" XCODE_FIXTURE_CALLS="${fixture}/calls" \
+            MA_AGENT_LOG_DIR="${fixture}/logs" MA_XCODE_STRICT_DERIVED_DATA="${fixture}/derived" \
+            MA_XCODE_SKIP_TESTS="${skip_tests}" \
+            bash "${fixture}/scripts/run-tests-xcode.sh" --agent --strict-xcode "$@" > "${fixture}/output" 2>&1 \
+            || fail "Xcode runner failed: $(cat "${fixture}/output")"
+        cat "${fixture}/calls"
+    }
+
+    calls="$(xcode_calls '')"
+    assert_contains "${calls}" "-skip-testing:${overlay} -skip-testing:${audio} test"
+    assert_not_contains "${calls}" '-only-testing'
+
+    calls="$(xcode_calls "${skipped}")"
+    assert_contains "${calls}" "-skip-testing:${skipped} test"
+
+    calls="$(xcode_calls '' --isolated-suites)"
+    assert_contains "${calls}" "-only-testing:${overlay} -only-testing:${audio} test"
+    assert_not_contains "${calls}" '-skip-testing'
+}
+
 test_xcode_runner_scheme_selection
+test_xcode_runner_suite_selection
 test_committed_delta_boundaries
 test_deleted_paths_are_classified
 test_committed_tree_isolated_and_invalid_flags

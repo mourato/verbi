@@ -1,0 +1,67 @@
+name: macos-tests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build and full tests
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Standard label, free for public repositories. The -xlarge label is paid.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      AGENT: 1
+      AGENT_LOG_DIR: ${{ github.workspace }}/.tmp/ci-logs
+      # Every step reuses the products of the app build.
+      MA_XCODE_STRICT_DERIVED_DATA: ${{ github.workspace }}/.xcode-build
+      # Vision text recognition needs the Neural Engine, which this virtual machine
+      # does not have. Local runs do not set this variable and execute the test.
+      MA_XCODE_SKIP_TESTS: VerbiCoreTests/WindowTextRecognizerTests/testRecognizesSyntheticWindowTextWithVision
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Xcode
+        run: |
+          if [ ! -d "$DEVELOPER_DIR" ]; then
+            echo "::error::Xcode not found at $DEVELOPER_DIR. Pick an installed version below and update this workflow."
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          xcodebuild -version
+          swift --version
+
+      - name: Build the app and run the tests
+        run: make build-test
+
+      - name: Run the overlay and system audio suites
+        run: make test-ci-isolated
+
+      - name: List failed and skipped tests
+        if: ${{ !cancelled() }}
+        run: |
+          grep -rhE "Test Case .* (failed|skipped)|: error: |✘ Test|Executed [0-9]+ tests" "$AGENT_LOG_DIR" --include='test-xcode.log' --include='build-debug.log' \
+            | grep -vE "Executed [0-9]{1,2} tests?, with 0 failures" | sort -u | head -n 100 || true
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-test-logs
+          path: ${{ env.AGENT_LOG_DIR }}
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 3

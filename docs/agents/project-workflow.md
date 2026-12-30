@@ -52,6 +52,17 @@ build holds the lock; the command starts by itself. Without that file, commands
 run directly. App launch, `make docs-preview`, and light gates never hold it.
 Use `AGENT=1 make lint FILES="App/Changed.swift"` for changed-file proof; `make lint-report` is report-only. Staged hook: `scripts/hooks/pre-commit`; `make test-hook` verifies guidance/localization on index snapshots and scoped lint. Reproduce with `make guidance-check` and `AGENT=1 make lint`.
 
+## GitHub and the Mac
+
+`.github/workflows/macos-tests.yml` builds the app and runs the tests for every
+non-draft pull request, on a free standard GitHub runner. It has no secrets and
+no signing identity. A new push cancels the previous run of the same pull
+request. Details: [Tests on GitHub](../../.agents/docs/build-and-test.md#tests-on-github).
+
+These stay on the Mac: lint, `make guidance-check`, and `make validate`, which
+need the shared agent configuration; signed builds and releases; visual checks;
+and the tests listed in that section.
+
 ## Security and Privacy
 
 Apply least privilege to entitlements and integrations. Validate external input at module boundaries. Keep credentials in Keychain. Do not persist or emit full transcripts, prompts, responses, or secrets in diagnostics or agent result artifacts. CloudKit synchronization is intentionally absent. Menu-bar titles, logs, and diagnostics must not carry transcript, prompt, credential, or model internals. Permission flows must communicate microphone, Screen Recording, and Accessibility requirements explicitly.
