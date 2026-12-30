@@ -28,7 +28,6 @@ extension BaseAudioRecorder {
             category: .recordingManager,
             extra: ["path": outputURL.path, "source": source.rawValue]
         )
-        activeRecordingSource = source
         lastMeterSnapshotDate = nil
         latestMeterSnapshot = nil
         let settings = AppSettingsStore.shared
@@ -72,7 +71,7 @@ extension BaseAudioRecorder {
         outputMuteTask?.cancel()
         outputMuteTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: Constants.outputMuteDelayAfterStart)
-            guard let self, isRecording else { return }
+            guard let self, !Task.isCancelled else { return }
             applyOutputMuteIfNeeded()
         }
     }
@@ -198,16 +197,5 @@ extension BaseAudioRecorder {
             guard duckingLevelPercent < 100 else { return .none }
             return .duck(duckingLevelPercent)
         }
-    }
-
-    func resetRecordingStateAfterStop() {
-        isRecording = false
-        currentRecordingURL = nil
-        activeMicrophoneDeviceName = nil
-        activeMicrophoneDidFallBackToDefault = false
-        currentAveragePower = -160.0
-        currentPeakPower = -160.0
-        latestMeterSnapshot = nil
-        lastMeterSnapshotDate = nil
     }
 }

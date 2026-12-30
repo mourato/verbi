@@ -25,9 +25,8 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
         let fake = try FakeMicrophoneCaptureSession()
         let recorder = makeRecorder(capture: fake)
         let url = makeTemporaryURL()
-        recorder.activeRecordingSource = .microphone
 
-        try await recorder.startMicrophoneCaptureRecording(to: url, retryCount: 0)
+        try await recorder.startRecording(to: url, source: .microphone)
 
         XCTAssertTrue(recorder.isRecording)
         XCTAssertEqual(recorder.currentRecordingURL, url)
@@ -48,22 +47,15 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
     func testMicrophoneCaptureValidationWithoutAudioReportsFailure() async throws {
         let fake = try FakeMicrophoneCaptureSession()
         let recorder = makeRecorder(capture: fake)
-        recorder.validationInterval = 3600
-        recorder.activeRecordingSource = .microphone
+        recorder.validationInterval = 0.05
         let reported = CapturedRecordingError()
         recorder.onRecordingError = { reported.set($0) }
         let url = makeTemporaryURL()
 
-        try await recorder.startMicrophoneCaptureRecording(to: url, retryCount: 0)
-        let sessionID = try XCTUnwrap(recorder.activeValidationSessionID)
-
-        await recorder.handleValidationTimeout(
-            url: url,
-            source: .microphone,
-            retryCount: 0,
-            sessionID: sessionID,
-            allowsRestart: false
-        )
+        try await recorder.startRecording(to: url, source: .microphone, retryCount: DictationRecorder.maxRestarts)
+        await waitUntil(timeout: .seconds(5), message: "Validation failure should be reported.") {
+            reported.value != nil
+        }
 
         guard case .recordingValidationFailed? = reported.value as? AudioRecorderError else {
             return XCTFail("Expected recordingValidationFailed, got \(String(describing: reported.value))")
@@ -73,12 +65,11 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
     func testMicrophoneCaptureFailureMidRecordingReportsInterruption() async throws {
         let fake = try FakeMicrophoneCaptureSession()
         let recorder = makeRecorder(capture: fake)
-        recorder.activeRecordingSource = .microphone
         let reported = CapturedRecordingError()
         recorder.onRecordingError = { reported.set($0) }
         let url = makeTemporaryURL()
 
-        try await recorder.startMicrophoneCaptureRecording(to: url, retryCount: 0)
+        try await recorder.startRecording(to: url, source: .microphone)
         fake.emitValidBuffer()
         await waitForValidBuffer(recorder)
         fake.fail(FakeMicrophoneCaptureSessionError.simulatedFailure)
@@ -106,7 +97,11 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
         XCTAssertEqual(fake.recordedDeviceUIDs.count, 1)
         XCTAssertTrue(recorder.isRecording)
         XCTAssertEqual(recorder.currentRecordingURL, url)
-        XCTAssertEqual(recorder.activeRecordingSource, .microphone)
+        guard case let .recording(recording) = recorder.state else {
+            return XCTFail("Expected recording, got \(recorder.state)")
+        }
+        XCTAssertEqual(recording.file, url)
+        XCTAssertEqual(recording.microphone.deviceName, fake.simulatedDefaultDevice.name)
 
         fake.emitValidBuffer()
         await waitForValidBuffer(recorder)
@@ -162,24 +157,28 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
     func testMicrophoneValidationFailureRestartsCaptureOnceThenReportsFailure() async throws {
         let fake = try FakeMicrophoneCaptureSession()
         let recorder = makeRecorder(capture: fake)
-        recorder.microphonePermissionValidator = {}
-        recorder.activeRecordingSource = .microphone
+        recorder.validationInterval = 0.05
         let reported = CapturedRecordingError()
         recorder.onRecordingError = { reported.set($0) }
         let url = makeTemporaryURL()
 
-        try await recorder.startMicrophoneCaptureRecording(to: url, retryCount: 0)
-        let firstSessionID = try XCTUnwrap(recorder.activeValidationSessionID)
+        try await recorder.startRecording(to: url, source: .microphone)
+        let firstSessionID = try XCTUnwrap(recorder.state.id)
+        await waitForRestart(of: recorder, file: url)
+        recorder.validationInterval = 2
 
-        await recorder.handleValidationTimeout(url: url, source: .microphone, retryCount: 0, sessionID: firstSessionID)
+        await waitUntil(timeout: .seconds(5), message: "Restart should reopen the microphone.") {
+            isRecordingState(recorder)
+        }
 
         XCTAssertEqual(fake.recordedDeviceUIDs.count, 2)
         XCTAssertTrue(recorder.isRecording)
         XCTAssertNil(reported.value)
+        XCTAssertNotEqual(firstSessionID, recorder.state.id)
 
-        let secondSessionID = try XCTUnwrap(recorder.activeValidationSessionID)
-        XCTAssertNotEqual(firstSessionID, secondSessionID)
-        await recorder.handleValidationTimeout(url: url, source: .microphone, retryCount: 1, sessionID: secondSessionID)
+        await waitUntil(timeout: .seconds(10), message: "Exhausted validation should be reported.") {
+            reported.value != nil
+        }
 
         XCTAssertEqual(fake.recordedDeviceUIDs.count, 2)
         guard case .recordingValidationFailed? = reported.value as? AudioRecorderError else {
@@ -194,41 +193,44 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
         fake.closeStopGate()
         defer { fake.openStopGate() }
         let recorder = makeRecorder(capture: fake)
-        recorder.activeRecordingSource = .microphone
+        recorder.validationInterval = 0.05
         let reported = CapturedRecordingError()
         recorder.onRecordingError = { reported.set($0) }
         let url = makeTemporaryURL()
 
-        try await recorder.startMicrophoneCaptureRecording(to: url, retryCount: 0)
-        let sessionID = try XCTUnwrap(recorder.activeValidationSessionID)
+        try await recorder.startRecording(to: url, source: .microphone)
         var published: [Bool] = []
         let cancellable = recorder.isRecordingPublisher.sink { published.append($0) }
         defer { cancellable.cancel() }
 
-        let restart = Task {
-            await recorder.handleValidationTimeout(url: url, source: .microphone, retryCount: 0, sessionID: sessionID)
-        }
-        await waitUntil(timeout: .seconds(5), message: "Restart should become visible.") {
-            recorder.restartingCaptureURL == url
-        }
+        await waitForRestart(of: recorder, file: url)
         XCTAssertEqual(published, [true])
 
         let stoppedURL = await recorder.stopRecording()
         fake.openStopGate()
-        await restart.value
+        await waitForIdle(recorder)
 
         XCTAssertEqual(stoppedURL, url)
         XCTAssertEqual(published, [true, false])
         XCTAssertFalse(recorder.isRecording)
-        XCTAssertNil(recorder.restartingCaptureURL)
+        XCTAssertNil(recorder.currentRecordingURL)
         XCTAssertNil(reported.value)
+        XCTAssertEqual(fake.recordedDeviceUIDs.count, 1)
     }
 
     func testMissingPreferredMicrophoneFallsBackToDefault() async throws {
         let fake = try FakeMicrophoneCaptureSession()
         let recorder = makeRecorder(capture: fake)
 
-        try await recorder.startMicrophoneCaptureSession(fake, preferredUID: "missing-device")
+        try AppSettingsTestIsolationLock.acquire()
+        defer { AppSettingsTestIsolationLock.release() }
+        let settings = AppSettingsStore.shared
+        settings.resetToDefaults()
+        settings.useSystemDefaultInput = false
+        settings.microphoneWhenChargingUID = "missing-device"
+        settings.microphoneOnBatteryUID = "missing-device"
+        defer { settings.resetToDefaults() }
+        try await recorder.startRecording(to: makeTemporaryURL(), source: .microphone)
 
         XCTAssertEqual(recorder.activeMicrophoneDeviceName, fake.simulatedDefaultDevice.name)
         XCTAssertTrue(recorder.activeMicrophoneDidFallBackToDefault)
@@ -236,6 +238,8 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
     }
 
     func testMissingStoredPreferenceFallsBackThroughRecordingStart() async throws {
+        try AppSettingsTestIsolationLock.acquire()
+        defer { AppSettingsTestIsolationLock.release() }
         let settings = AppSettingsStore.shared
         settings.resetToDefaults()
         settings.useSystemDefaultInput = false
@@ -245,10 +249,9 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
         let fake = try FakeMicrophoneCaptureSession()
         let recorder = makeRecorder(capture: fake)
         recorder.validationInterval = 60
-        recorder.activeRecordingSource = .microphone
         let url = makeTemporaryURL()
 
-        try await recorder.startMicrophoneCaptureRecording(to: url, retryCount: 0)
+        try await recorder.startRecording(to: url, source: .microphone)
 
         XCTAssertEqual(recorder.activeMicrophoneDeviceName, fake.simulatedDefaultDevice.name)
         XCTAssertTrue(recorder.activeMicrophoneDidFallBackToDefault)
@@ -260,7 +263,15 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
         fake.simulatedDevicesByUID = ["usb-mic": FakeCaptureDevice(uid: "usb-mic", name: "Fake USB Microphone")]
         let recorder = makeRecorder(capture: fake)
 
-        try await recorder.startMicrophoneCaptureSession(fake, preferredUID: "usb-mic")
+        try AppSettingsTestIsolationLock.acquire()
+        defer { AppSettingsTestIsolationLock.release() }
+        let settings = AppSettingsStore.shared
+        settings.resetToDefaults()
+        settings.useSystemDefaultInput = false
+        settings.microphoneWhenChargingUID = "usb-mic"
+        settings.microphoneOnBatteryUID = "usb-mic"
+        defer { settings.resetToDefaults() }
+        try await recorder.startRecording(to: makeTemporaryURL(), source: .microphone)
 
         XCTAssertEqual(recorder.activeMicrophoneDeviceName, "Fake USB Microphone")
         XCTAssertFalse(recorder.activeMicrophoneDidFallBackToDefault)
@@ -270,9 +281,8 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
         let fake = try FakeMicrophoneCaptureSession()
         let recorder = makeRecorder(capture: fake)
         let url = makeTemporaryURL()
-        recorder.activeRecordingSource = .microphone
 
-        try await recorder.startMicrophoneCaptureRecording(to: url, retryCount: 0)
+        try await recorder.startRecording(to: url, source: .microphone)
         XCTAssertEqual(recorder.activeMicrophoneDeviceName, fake.simulatedDefaultDevice.name)
         XCTAssertFalse(recorder.activeMicrophoneDidFallBackToDefault)
 
@@ -296,7 +306,7 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
 
             let fake = try FakeMicrophoneCaptureSession()
             let recorder = makeRecorder(capture: fake)
-            try await recorder.startMicrophoneCaptureRecording(to: url, retryCount: 0)
+            try await recorder.startRecording(to: url, source: .microphone)
             fake.emitValidBuffer()
             await waitForValidBuffer(recorder)
 
@@ -309,26 +319,47 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
 
     func testStopDuringMicrophoneStartupClosesTheCaptureSession() async throws {
         let fake = try FakeMicrophoneCaptureSession()
-        weak var weakRecorder: DictationRecorder?
-        let recorder = DictationRecorder(microphoneCaptureFactory: { onBuffer, onFailure in
-            fake.setCallbacks(onBuffer: onBuffer, onFailure: onFailure)
-            MainActor.assumeIsolated { weakRecorder?.captureGeneration &+= 1 }
-            return fake
-        })
-        weakRecorder = recorder
-        self.recorder = recorder
-        recorder.validationInterval = 60
-        recorder.microphonePermissionValidator = {}
+        fake.closeStartGate()
+        let recorder = makeRecorder(capture: fake)
+        let url = makeTemporaryURL()
+        let start = Task { try await recorder.startRecording(to: url, source: .microphone) }
+        await waitUntil(timeout: .seconds(5), message: "The microphone should be opening.") {
+            fake.recordedDeviceUIDs.count == 1
+        }
+
+        let stop = Task { await recorder.stopRecording() }
+        await waitUntil(timeout: .seconds(5), message: "The stop should begin during startup.") {
+            if case .stopping = recorder.state { true } else { false }
+        }
+        fake.openStartGate()
+        let stoppedURL = await stop.value
 
         do {
-            try await recorder.startRecording(to: makeTemporaryURL(), source: .microphone)
+            try await start.value
             XCTFail("A stop during startup should cancel the start.")
         } catch is CancellationError {}
 
+        XCTAssertEqual(stoppedURL, url)
         XCTAssertEqual(fake.recordedDeviceUIDs.count, 1)
         XCTAssertEqual(fake.stopCallCount, 1)
         XCTAssertFalse(recorder.isRecording)
         XCTAssertNil(recorder.currentRecordingURL)
+    }
+
+    private func isRecordingState(_ recorder: DictationRecorder) -> Bool {
+        if case .recording = recorder.state { true } else { false }
+    }
+
+    private func waitForRestart(of recorder: DictationRecorder, file: URL) async {
+        await waitUntil(timeout: .seconds(5), message: "Restart should become visible.") {
+            if case let .restarting(opening) = recorder.state { opening.file == file } else { false }
+        }
+    }
+
+    private func waitForIdle(_ recorder: DictationRecorder) async {
+        await waitUntil(timeout: .seconds(5), message: "Recorder should become idle.") {
+            if case .idle = recorder.state { true } else { false }
+        }
     }
 
     private func makeRecorder(capture fake: FakeMicrophoneCaptureSession) -> DictationRecorder {
@@ -338,6 +369,7 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
         })
         self.recorder = recorder
         recorder.validationInterval = 60
+        recorder.microphonePermissionValidator = {}
         return recorder
     }
 
@@ -360,106 +392,6 @@ final class DictationRecorderMicrophoneCaptureTests: XCTestCase {
             await Task.yield()
         }
     }
-}
-
-final class FakeMicrophoneCaptureSession: MicrophoneCaptureSessionProtocol, @unchecked Sendable {
-    private let lock = NSLock()
-    private var startedUIDs: [String?] = []
-    private var stops = 0
-    private var stopGateClosed = false
-    private var stopWaiters: [CheckedContinuation<Void, Never>] = []
-    private var onBuffer: (@Sendable (AVAudioPCMBuffer) -> Void)?
-    private var onFailure: (@Sendable (Error) -> Void)?
-    let format: AVAudioFormat
-    var simulatedDefaultDevice = FakeCaptureDevice(uid: "fake-default-uid", name: "Fake Default Microphone")
-    var simulatedDevicesByUID: [String: FakeCaptureDevice] = [:]
-
-    init() throws {
-        guard let format = AVAudioFormat(
-            commonFormat: .pcmFormatFloat32,
-            sampleRate: 48000.0,
-            channels: 2,
-            interleaved: false
-        ) else {
-            throw FakeMicrophoneCaptureSessionError.unableToMakeFormat
-        }
-        self.format = format
-    }
-
-    var recordedDeviceUIDs: [String?] {
-        lock.withLock { startedUIDs }
-    }
-
-    var stopCallCount: Int {
-        lock.withLock { stops }
-    }
-
-    func setCallbacks(
-        onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void,
-        onFailure: @escaping @Sendable (Error) -> Void
-    ) {
-        lock.withLock {
-            self.onBuffer = onBuffer
-            self.onFailure = onFailure
-        }
-    }
-
-    // swiftlint:disable:next async_without_await - justified: protocol requires async; fake start records synchronously.
-    func start(deviceUID: String?) async throws -> MicrophoneCaptureStartResult {
-        lock.withLock { startedUIDs.append(deviceUID) }
-        let resolved = deviceUID.flatMap { simulatedDevicesByUID[$0] }
-        let active = resolved ?? simulatedDefaultDevice
-        return MicrophoneCaptureStartResult(
-            requestedDeviceUID: deviceUID,
-            activeDeviceName: active.name,
-            didFallBackToDefault: deviceUID != nil && resolved == nil
-        )
-    }
-
-    func stop() async {
-        await withCheckedContinuation { continuation in
-            let mustWait = lock.withLock {
-                stops += 1
-                if stopGateClosed { stopWaiters.append(continuation) }
-                return stopGateClosed
-            }
-            if !mustWait { continuation.resume() }
-        }
-    }
-
-    func closeStopGate() {
-        lock.withLock { stopGateClosed = true }
-    }
-
-    func openStopGate() {
-        let waiters = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
-            stopGateClosed = false
-            let waiters = stopWaiters
-            stopWaiters = []
-            return waiters
-        }
-        waiters.forEach { $0.resume() }
-    }
-
-    func emitValidBuffer(frameCount: AVAudioFrameCount = 2048) {
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount) else { return }
-        buffer.frameLength = frameCount
-        lock.withLock { onBuffer }?(buffer)
-    }
-
-    func fail(_ error: Error) {
-        lock.withLock { onFailure }?(error)
-    }
-}
-
-enum FakeMicrophoneCaptureSessionError: Error {
-    case unableToMakeFormat
-    case simulatedFailure
-}
-
-struct FakeCaptureDevice: Sendable {
-    let uid: String
-    let name: String
 }
 
 private final class LockedCounter: @unchecked Sendable {
