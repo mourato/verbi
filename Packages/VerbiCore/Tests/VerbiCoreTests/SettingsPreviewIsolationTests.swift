@@ -17,6 +17,7 @@ final class SettingsPreviewIsolationTests: XCTestCase {
     }
 
     func testPreviewSettingsInstance_DoesNotTouchStandardPreferences() {
+        _ = AppSettingsStore.shared
         let migrationFlagBefore = UserDefaults.standard.object(forKey: AppIdentity.userDefaultsDomainMigrationFlag)
         let remindersBefore = UserDefaults.standard.object(forKey: AppSettingsStore.Keys.meetingRemindersEnabled)
         let leadMinutesBefore = UserDefaults.standard.object(forKey: AppSettingsStore.Keys.meetingReminderLeadMinutes)
